@@ -1,0 +1,22 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var isOverview = action.Equals("Index", StringComparison.OrdinalIgnoreCase);
+    var isProducts = action.Contains("Product", StringComparison.OrdinalIgnoreCase);
+    var isCategories = action.Contains("Categor", StringComparison.OrdinalIgnoreCase);
+    var isOrders = action.Contains("Order", StringComparison.OrdinalIgnoreCase);
+}
+
+<nav class="t-admin-tabs" aria-label="Admin sections">
+    <a asp-controller="Admin" asp-action="Index" class="t-admin-tab @(isOverview ? "active" : "")">
+        Overview
+    </a>
+    <a asp-controller="Admin" asp-action="Products" class="t-admin-tab @(isProducts ? "active" : "")">
+        Products
+    </a>
+    <a asp-controller="Admin" asp-action="Categories" class="t-admin-tab @(isCategories ? "active" : "")">
+        Categories
+    </a>
+    <a asp-controller="Admin" asp-action="Orders" class="t-admin-tab @(isOrders ? "active" : "")">
+        Orders
+    </a>
+</nav>

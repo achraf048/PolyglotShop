@@ -1,0 +1,149 @@
+@model OrderDetailViewModel
+@{
+    var shortId = Model.Order.Id[^6..].ToUpperInvariant();
+    ViewData["Title"] = $"Order #{shortId}";
+
+    var statusPill = Model.Order.Status switch
+    {
+        OrderStatuses.Paid => "t-pill-indigo",
+        OrderStatuses.Shipped => "t-pill-emerald",
+        OrderStatuses.Cancelled => "t-pill-rose",
+        _ => "t-pill-amber"
+    };
+
+    var isCancelled = Model.Order.Status == OrderStatuses.Cancelled;
+    var stepIndex = Model.Order.Status switch
+    {
+        OrderStatuses.Pending => 0,
+        OrderStatuses.Paid => 1,
+        OrderStatuses.Shipped => 2,
+        _ => -1
+    };
+}
+
+<section class="t-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <h1 class="t-page-title mb-0">Order <span class="font-mono">#@shortId</span></h1>
+            <span class="t-pill @statusPill"><span class="t-dot"></span>@Model.Order.Status</span>
+        </div>
+        <p class="small t-muted mb-0">
+            Placed <span class="tabular-nums">@Model.Order.OrderDate.ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
+            &middot; <strong class="t-primary">@Model.CustomerName</strong> (@Model.CustomerEmail)
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.Order.Status == OrderStatuses.Pending)
+        {
+            <form asp-controller="Orders"
+                  asp-action="Cancel"
+                  method="post"
+                  data-confirm-title="Cancel order"
+                  data-confirm-message="Are you sure you want to cancel this order? Product stock will be restored."
+                  data-confirm-btn="Cancel order"
+                  data-confirm-variant="danger">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Order.Id" />
+                <button type="submit" class="btn btn-danger-soft btn-sm">
+                    Cancel order
+                </button>
+            </form>
+        }
+        <a asp-controller="Orders" asp-action="Index" class="btn btn-surface btn-sm">
+            <i class="bi bi-arrow-left"></i>All orders
+        </a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-brand btn-sm">
+            Continue shopping
+        </a>
+    </div>
+</section>
+
+<!-- Fulfillment Lifecycle & Polyglot Reference -->
+<section class="t-card p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div class="t-lifecycle">
+            @if (isCancelled)
+            {
+                <span class="t-pill t-pill-rose"><span class="t-dot"></span>Order Cancelled &mdash; Stock Restored</span>
+            }
+            else
+            {
+                var steps = new[] { OrderStatuses.Pending, OrderStatuses.Paid, OrderStatuses.Shipped };
+                for (var i = 0; i < steps.Length; i++)
+                {
+                    var stepClass = i < stepIndex ? "is-done" : i == stepIndex ? "is-active" : "";
+                    <span class="t-lifecycle-step @stepClass tabular-nums">
+                        @if (i < stepIndex)
+                        {
+                            <i class="bi bi-check-circle-fill"></i>
+                        }
+                        else if (i == stepIndex)
+                        {
+                            <span class="t-dot" style="color: var(--accent);"></span>
+                        }
+                        else
+                        {
+                            <span class="t-dot" style="color: var(--border-strong);"></span>
+                        }
+                        @(i + 1). @steps[i]
+                    </span>
+                    if (i < steps.Length - 1)
+                    {
+                        <span class="t-lifecycle-sep" aria-hidden="true"></span>
+                    }
+                }
+            }
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 small t-muted">
+            <span>Reference: <span class="font-mono t-secondary">@Model.Order.Id[^8..].ToUpperInvariant()</span></span>
+            @if (!isCancelled)
+            {
+                <span class="t-secondary">Free standard shipping</span>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Itemized Snapshot Table -->
+<div class="t-table-wrap">
+    <div class="t-card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Itemized Receipt</span>
+        <span class="small tabular-nums t-muted">@Model.Order.Items.Sum(i => i.Quantity) item(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="t-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-center">Qty</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Order.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@item.ProductId" class="fw-semibold t-primary d-block">
+                                @item.ProductName
+                            </a>
+                            <span class="font-mono small t-muted">@item.ProductId</span>
+                        </td>
+                        <td class="text-end tabular-nums t-secondary">@item.UnitPrice.ToString("C")</td>
+                        <td class="text-center tabular-nums fw-semibold">@item.Quantity</td>
+                        <td class="text-end t-price">@item.LineTotal.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr style="background-color: var(--bg-surface-2);">
+                    <td colspan="3" class="text-end fw-semibold py-3 px-4">Order Total</td>
+                    <td class="text-end t-price fs-5 py-3 px-4">@Model.Order.TotalAmount.ToString("C")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

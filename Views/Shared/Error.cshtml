@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="t-error-card">
+    <div class="t-card p-4 p-md-5">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <span class="t-pill t-pill-rose">
+                <span class="t-dot"></span>Application Error
+            </span>
+            <span class="font-mono small t-muted">HTTP 500</span>
+        </div>
+
+        <div class="font-mono fw-bold mb-2 t-primary tabular-nums" style="font-size: 3.5rem; line-height: 1.02; letter-spacing: -0.04em;">
+            500
+        </div>
+
+        <h1 class="h4 fw-bold mb-2">Something went wrong</h1>
+        <p class="small t-muted mb-4" style="line-height: 1.65;">
+            An unexpected error occurred while processing your request. Please try again or return to the storefront.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-brand">Back to Catalog</a>
+            <button type="button" class="btn btn-surface" onclick="window.location.reload()">Reload page</button>
+        </div>
+    </div>
+</div>

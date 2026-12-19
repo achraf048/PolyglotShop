@@ -1,0 +1,63 @@
+@model List<Category>
+@{
+    ViewData["Title"] = "Categories — Admin";
+}
+
+<section class="t-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3 border-0 pb-2">
+    <div>
+        <h1 class="t-page-title mb-1">Categories</h1>
+        <p class="small t-muted mb-0">
+            <span class="tabular-nums">@Model.Count @(Model.Count == 1 ? "category" : "categories")</span>
+            &middot; Organize storefront products into browsable collections
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateCategory" class="btn btn-brand btn-sm align-self-start align-self-md-auto">
+        <i class="bi bi-plus-lg"></i>New category
+    </a>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="t-table-wrap">
+    <div class="table-responsive">
+        <table class="t-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Category ID</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var cat in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@cat.Name</td>
+                        <td class="small t-muted">@cat.Description</td>
+                        <td><span class="font-mono small t-muted">@cat.Id</span></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Admin" asp-action="EditCategory" asp-route-id="@cat.Id" class="btn btn-surface btn-sm me-1">
+                                Edit
+                            </a>
+                            <form asp-controller="Admin"
+                                  asp-action="DeleteCategory"
+                                  method="post"
+                                  class="d-inline"
+                                  data-confirm-title="Delete category"
+                                  data-confirm-message="Delete this category?"
+                                  data-confirm-btn="Delete category"
+                                  data-confirm-variant="danger">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@cat.Id" />
+                                <button type="submit" class="btn btn-danger-soft btn-sm" title="Delete category">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

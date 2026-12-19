@@ -1,0 +1,98 @@
+@model OrderHistoryViewModel
+@{
+    ViewData["Title"] = "Order History";
+}
+
+<section class="t-page-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3">
+    <div>
+        <h1 class="t-page-title mb-1">Order History</h1>
+        <p class="small t-muted mb-0">
+            <span class="tabular-nums">@Model.Orders.Count @(Model.Orders.Count == 1 ? "order" : "orders")</span>
+            &middot; Track order status and view itemized receipts
+        </p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-surface btn-sm align-self-start align-self-sm-auto">
+        <i class="bi bi-arrow-left"></i>Back to catalog
+    </a>
+</section>
+
+@if (Model.Orders.Count == 0)
+{
+    <div class="t-empty-state my-4">
+        <div class="t-empty-icon"><i class="bi bi-receipt"></i></div>
+        <h2 class="h5 fw-bold mb-2">No orders yet</h2>
+        <p class="small t-muted mx-auto mb-4" style="max-width: 440px;">
+            Your completed orders and itemized receipts will appear here after checkout.
+        </p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-brand">Browse catalog</a>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-4">
+        @foreach (var order in Model.Orders)
+        {
+            var statusPill = order.Status switch
+            {
+                OrderStatuses.Paid => "t-pill-indigo",
+                OrderStatuses.Shipped => "t-pill-emerald",
+                OrderStatuses.Cancelled => "t-pill-rose",
+                _ => "t-pill-amber"
+            };
+            var shortId = order.Id[^6..].ToUpperInvariant();
+            var totalQty = order.Items.Sum(i => i.Quantity);
+
+            <article class="t-card overflow-hidden">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3 border-bottom"
+                     style="background-color: var(--bg-surface-2); border-color: var(--border-subtle) !important;">
+                    <div class="d-flex flex-wrap align-items-center gap-4 gap-md-5">
+                        <div>
+                            <div class="small t-muted">Order ID</div>
+                            <span class="font-mono fw-semibold">#@shortId</span>
+                        </div>
+                        <div>
+                            <div class="small t-muted">Date (UTC)</div>
+                            <span class="small tabular-nums t-secondary">@order.OrderDate.ToString("yyyy-MM-dd HH:mm")</span>
+                        </div>
+                        <div>
+                            <div class="small t-muted">Total</div>
+                            <span class="t-price">@order.TotalAmount.ToString("C")</span>
+                        </div>
+                        <div>
+                            <div class="small t-muted">Status</div>
+                            <span class="t-pill @statusPill">
+                                <span class="t-dot"></span>@order.Status
+                            </span>
+                        </div>
+                    </div>
+
+                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="btn btn-surface btn-sm">
+                        View receipt
+                    </a>
+                </div>
+
+                <div class="p-4">
+                    <div class="small t-muted mb-3 tabular-nums">
+                        @totalQty @(totalQty == 1 ? "item" : "items")
+                    </div>
+                    <ul class="t-meta-list">
+                        @foreach (var item in order.Items)
+                        {
+                            <li class="t-meta-row">
+                                <div class="min-w-0">
+                                    <a asp-controller="Home" asp-action="Details" asp-route-id="@item.ProductId" class="fw-medium t-primary">
+                                        @item.ProductName
+                                    </a>
+                                    <span class="small t-muted tabular-nums ms-2">
+                                        @item.Quantity &times; @item.UnitPrice.ToString("C")
+                                    </span>
+                                </div>
+                                <span class="t-price small text-nowrap">@item.LineTotal.ToString("C")</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </article>
+        }
+    </div>
+}

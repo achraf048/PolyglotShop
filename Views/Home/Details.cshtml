@@ -1,0 +1,227 @@
+@model ProductDetailsViewModel
+@{
+    ViewData["Title"] = Model.Product.Name;
+    var p = Model.Product;
+    var hasImage = !string.IsNullOrWhiteSpace(p.ImageUrl);
+    var initials = string.Join(
+        "",
+        p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
+    if (string.IsNullOrEmpty(initials)) { initials = "PS"; }
+
+    var stockPill = p.Stock == 0 ? "t-pill-rose" : p.Stock <= 10 ? "t-pill-amber" : "t-pill-emerald";
+    var stockLabel = p.Stock == 0 ? "Out of Stock" : p.Stock <= 10 ? $"Low Stock ({p.Stock} left)" : $"In Stock ({p.Stock} available)";
+}
+
+<nav aria-label="breadcrumb" class="pt-2 pb-1 mb-4">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Catalog</a></li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@p.CategoryId">@Model.CategoryName</a>
+        </li>
+        <li class="breadcrumb-item active">@p.Name</li>
+    </ol>
+</nav>
+
+<!-- Two-Column Product Showcase -->
+<section class="row g-4 g-xl-5 align-items-start mb-5">
+    <!-- Left Column: Product Visual & Telemetry Strip -->
+    <div class="col-lg-6">
+        <div class="t-card p-3 p-md-4">
+            <div class="t-media t-showcase-media">
+                @if (hasImage)
+                {
+                    <img src="@p.ImageUrl" alt="@p.Name" class="t-media-img" data-fallback="product" />
+                }
+                else
+                {
+                    <div class="t-media-fallback">
+                        <span class="t-media-fallback-icon" style="width: 56px; height: 56px; font-size: 1.25rem;">@initials</span>
+                        <span class="small">No image</span>
+                    </div>
+                }
+            </div>
+
+            <ul class="t-meta-list mt-3 pt-2">
+                <li class="t-meta-row">
+                    <span class="t-muted">SKU</span>
+                    <span class="font-mono small t-secondary">@p.Id[^8..].ToUpperInvariant()</span>
+                </li>
+                <li class="t-meta-row">
+                    <span class="t-muted">Warranty</span>
+                    <span class="t-secondary">2-year hardware coverage</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Right Column: Sticky Product Details & Isolated Purchase Box -->
+    <div class="col-lg-6">
+        <div class="t-sticky">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@p.CategoryId" class="t-pill t-pill-muted">
+                    @Model.CategoryName
+                </a>
+                <span class="t-pill @stockPill tabular-nums">
+                    <span class="t-dot"></span>@stockLabel
+                </span>
+            </div>
+
+            <h1 class="fw-bold mb-3" style="font-size: clamp(1.65rem, 2.6vw, 2.15rem); letter-spacing: -0.025em; line-height: 1.15;">
+                @p.Name
+            </h1>
+
+            <div class="d-flex align-items-baseline gap-3 mb-4 pb-3 border-bottom"
+                 style="border-color: var(--border-subtle) !important;">
+                <span class="t-price-lg mb-0">@p.Price.ToString("C")</span>
+                <span class="small t-muted">Free shipping</span>
+            </div>
+
+            <p class="t-secondary mb-4" style="line-height: 1.7;">
+                @p.Description
+            </p>
+
+            @if (p.Stock > 0)
+            {
+                <div class="t-purchase-box mb-4">
+                    <form asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+
+                        <div class="d-flex flex-wrap align-items-end gap-3">
+                            <div>
+                                <label for="qtyInput" class="form-label d-block">Quantity</label>
+                                <div class="t-stepper" data-stepper>
+                                    <button type="button" class="t-stepper-btn" data-step="-1" aria-label="Decrease quantity">&minus;</button>
+                                    <input id="qtyInput"
+                                           type="number"
+                                           name="quantity"
+                                           value="1"
+                                           min="1"
+                                           max="@p.Stock"
+                                           class="t-stepper-input" />
+                                    <button type="button" class="t-stepper-btn" data-step="1" aria-label="Increase quantity">+</button>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <button type="submit" class="btn btn-brand btn-lg w-100">
+                                    <i class="bi bi-bag-plus"></i>Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="alert t-alert t-alert-danger mb-4">
+                    Currently out of stock. Check back soon or explore related options below.
+                </div>
+            }
+
+            <ul class="t-meta-list">
+                <li class="t-meta-row">
+                    <span class="t-muted">Shipping</span>
+                    <span class="t-secondary">Free standard delivery on all orders</span>
+                </li>
+                <li class="t-meta-row">
+                    <span class="t-muted">Returns</span>
+                    <span class="t-secondary">30-day hassle-free return policy</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- Recommended Products Section -->
+<section class="t-graph-shelf mt-5 mb-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 pb-3 border-bottom"
+         style="border-color: var(--border-subtle) !important;">
+        <div>
+            <div class="small fw-semibold t-muted mb-1">Recommended For You</div>
+            <h2 class="h4 fw-bold mb-1">Frequently Bought Together</h2>
+            <p class="small t-muted mb-0">
+                Popular pairings and items customers often choose alongside this product.
+            </p>
+        </div>
+    </div>
+
+    @if (Model.Recommendations.Count == 0)
+    {
+        <div class="t-kpi text-center t-muted small py-4">
+            No related products available right now. Explore more items in the storefront.
+        </div>
+    }
+    else
+    {
+        <div class="t-product-grid">
+            @foreach (var rec in Model.Recommendations)
+            {
+                var rp = rec.Product;
+                var recInitials = string.Join(
+                    "",
+                    rp.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Take(2)
+                        .Select(w => char.ToUpperInvariant(w[0])));
+                if (string.IsNullOrEmpty(recInitials)) { recInitials = "PS"; }
+
+                <article class="t-product-card">
+                    <a asp-controller="Home" asp-action="Details" asp-route-id="@rp.Id" class="t-media mb-3">
+                        @if (!string.IsNullOrWhiteSpace(rp.ImageUrl))
+                        {
+                            <img src="@rp.ImageUrl" alt="@rp.Name" class="t-media-img" data-fallback="product" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="t-media-fallback">
+                                <span class="t-media-fallback-icon">@recInitials</span>
+                                <span class="small">No image</span>
+                            </div>
+                        }
+                    </a>
+
+                    <div class="px-1 pb-1 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="t-pill t-pill-muted text-truncate">
+                                @rec.Reason
+                            </span>
+                        </div>
+
+                        <span class="small t-muted mb-1">@rec.CategoryName</span>
+                        <h3 class="h6 fw-semibold t-clamp-2 mb-2 flex-grow-1">
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@rp.Id" class="t-primary">
+                                @rp.Name
+                            </a>
+                        </h3>
+
+                        <div class="d-flex justify-content-between align-items-center pt-2 pb-3 border-top"
+                             style="border-color: var(--border-subtle) !important;">
+                            <span class="t-price">@rp.Price.ToString("C")</span>
+                            <span class="small t-muted">Free shipping</span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@rp.Id" class="btn btn-surface btn-sm flex-grow-1">
+                                View
+                            </a>
+                            @if (rp.Stock > 0)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post" class="flex-grow-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@rp.Id" />
+                                    <input type="hidden" name="quantity" value="1" />
+                                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                                    <button type="submit" class="btn btn-brand btn-sm w-100">
+                                        <i class="bi bi-bag-plus"></i>Add
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

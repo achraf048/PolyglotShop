@@ -1,0 +1,129 @@
+@model ProductFormViewModel
+@{
+    var isEdit = !string.IsNullOrWhiteSpace(Model.Id);
+    ViewData["Title"] = isEdit ? "Edit Product" : "New Product";
+}
+
+<section class="t-page-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3 mb-3 border-0 pb-2">
+    <div>
+        <h1 class="t-page-title mb-1">@ViewData["Title"]</h1>
+        <p class="small t-muted mb-0">Changes appear immediately in the storefront catalog.</p>
+    </div>
+    <a asp-controller="Admin" asp-action="Products" class="btn btn-surface btn-sm align-self-start align-self-sm-auto">
+        <i class="bi bi-arrow-left"></i>Back to products
+    </a>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="row g-4 g-xl-5 align-items-start">
+    <div class="col-lg-8">
+        <div class="t-card p-4 p-md-5">
+            <form asp-controller="Admin" asp-action="@(isEdit ? "EditProduct" : "CreateProduct")" method="post">
+                @Html.AntiForgeryToken()
+                @if (isEdit)
+                {
+                    <input type="hidden" asp-for="Id" />
+                }
+
+                <div asp-validation-summary="ModelOnly" class="alert t-alert t-alert-danger mb-4"></div>
+
+                <!-- 1. Product Details -->
+                <div class="t-form-section">
+                    <div class="t-form-section-title">1. Product Details</div>
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g., USB-C GaN 100W Charger" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-0">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" rows="3" class="form-control" placeholder="Concise product description..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <!-- 2. Pricing, Stock & Category -->
+                <div class="t-form-section">
+                    <div class="t-form-section-title">2. Pricing, Stock &amp; Category</div>
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            <label asp-for="Price" class="form-label"></label>
+                            <input asp-for="Price" type="number" step="0.01" class="form-control tabular-nums" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="Stock" class="form-label"></label>
+                            <input asp-for="Stock" type="number" class="form-control tabular-nums" />
+                            <span asp-validation-for="Stock" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="CategoryId" class="form-label"></label>
+                            <select asp-for="CategoryId" class="form-select">
+                                <option value="">Select category</option>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <option value="@cat.Id">@cat.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Media & Visibility -->
+                <div class="t-form-section">
+                    <div class="t-form-section-title">3. Media &amp; Visibility</div>
+                    <div class="mb-3">
+                        <label asp-for="ImageUrl" class="form-label"></label>
+                        <input asp-for="ImageUrl" class="form-control" placeholder="https://images.unsplash.com/photo-... ?auto=format&fit=crop&w=800&q=80" />
+                        <div class="small t-muted mt-1">
+                            Enter a direct high-resolution product photo URL (JPEG, PNG, or WebP).
+                        </div>
+                        <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check form-switch pt-1 mb-0">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label small fw-medium"></label>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+                    <button type="submit" class="btn btn-brand">
+                        @(isEdit ? "Save changes" : "Create product")
+                    </button>
+                    <a asp-controller="Admin" asp-action="Products" class="btn btn-surface">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="t-card t-sticky p-4">
+            <h2 class="h6 fw-semibold mb-3">Image preview</h2>
+            <div class="t-media mb-3">
+                @{
+                    var hasPreviewImage = !string.IsNullOrWhiteSpace(Model.ImageUrl);
+                }
+                <img id="productImagePreview"
+                     src="@(hasPreviewImage ? Model.ImageUrl : string.Empty)"
+                     alt="Product preview"
+                     class="t-media-img @(hasPreviewImage ? string.Empty : "d-none")"
+                     data-fallback="product" />
+                <div class="t-media-fallback @(hasPreviewImage ? "d-none" : string.Empty)" aria-label="No preview image">
+                    <span class="t-media-fallback-icon"><i class="bi bi-image"></i></span>
+                    <span class="small">No image URL</span>
+                </div>
+            </div>
+            <p class="small t-muted mb-0" style="line-height: 1.6;">
+                Preview how this product appears on catalog cards and product detail pages.
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

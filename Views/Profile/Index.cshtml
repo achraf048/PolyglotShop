@@ -1,0 +1,130 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+    var initials = string.Join(
+        "",
+        Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
+    if (string.IsNullOrEmpty(initials)) { initials = "U"; }
+}
+
+<section class="t-page-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3">
+    <div>
+        <h1 class="t-page-title mb-1">My Profile</h1>
+        <p class="small t-muted mb-0">Manage your account details, security settings, and order activity.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-self-start align-self-sm-auto">
+        <a asp-controller="Profile" asp-action="Edit" class="btn btn-brand btn-sm">
+            <i class="bi bi-pencil"></i>Edit profile
+        </a>
+        <a asp-controller="Profile" asp-action="ChangePassword" class="btn btn-surface btn-sm">
+            <i class="bi bi-shield-lock"></i>Change password
+        </a>
+    </div>
+</section>
+
+<div class="row g-4 g-xl-5 align-items-start">
+    <!-- Left Column: Account Details -->
+    <div class="col-lg-7">
+        <div class="t-card p-4 p-md-5 mb-4">
+            <div class="d-flex align-items-center gap-3 mb-4 pb-4 border-bottom"
+                 style="border-color: var(--border-subtle) !important;">
+                <div class="t-profile-avatar">@initials</div>
+                <div class="min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h2 class="h5 fw-bold mb-0 text-truncate">@Model.FullName</h2>
+                        <span class="t-pill @(Model.Role == UserRoles.Admin ? "t-pill-indigo" : "t-pill-muted")">
+                            @Model.Role
+                        </span>
+                    </div>
+                    <div class="small t-muted text-truncate">@Model.Email</div>
+                </div>
+            </div>
+
+            <ul class="t-meta-list">
+                <li class="t-meta-row">
+                    <span class="t-muted">Full Name</span>
+                    <span class="fw-medium t-primary">@Model.FullName</span>
+                </li>
+                <li class="t-meta-row">
+                    <span class="t-muted">Email Address</span>
+                    <span class="fw-medium t-primary">@Model.Email</span>
+                </li>
+                <li class="t-meta-row">
+                    <span class="t-muted">Account Role</span>
+                    <span class="t-secondary">@Model.Role</span>
+                </li>
+                <li class="t-meta-row">
+                    <span class="t-muted">Member Since</span>
+                    <span class="tabular-nums t-secondary">@Model.CreatedAt.ToString("MMMM dd, yyyy")</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Danger Zone: Delete Account -->
+        <div class="t-card p-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-1">Delete Account</h2>
+                    <p class="small t-muted mb-0">
+                        Permanently remove your account and active shopping cart. This action cannot be undone.
+                    </p>
+                </div>
+                <form asp-controller="Profile"
+                      asp-action="Delete"
+                      method="post"
+                      class="flex-shrink-0"
+                      data-confirm-title="Delete account"
+                      data-confirm-message="Delete your account permanently? This cannot be undone."
+                      data-confirm-btn="Delete account"
+                      data-confirm-variant="danger">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger-soft btn-sm">
+                        <i class="bi bi-trash3"></i>Delete account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Quick Links & Activity Summary -->
+    <div class="col-lg-5">
+        <div class="t-card p-4 mb-4">
+            <h2 class="h6 fw-bold mb-3">Account Summary</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <div class="t-kpi">
+                        <div class="t-kpi-num">@Model.OrderCount</div>
+                        <div class="small t-muted mt-1">@(Model.OrderCount == 1 ? "Order Placed" : "Orders Placed")</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="t-kpi">
+                        <div class="t-kpi-num">@Model.CartItemCount</div>
+                        <div class="small t-muted mt-1">@(Model.CartItemCount == 1 ? "Item in Cart" : "Items in Cart")</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                <a asp-controller="Orders" asp-action="Index" class="btn btn-surface justify-content-between">
+                    <span><i class="bi bi-receipt me-2"></i>View Order History</span>
+                    <i class="bi bi-chevron-right small t-muted"></i>
+                </a>
+                <a asp-controller="Cart" asp-action="Index" class="btn btn-surface justify-content-between">
+                    <span><i class="bi bi-bag me-2"></i>Open Shopping Cart</span>
+                    <i class="bi bi-chevron-right small t-muted"></i>
+                </a>
+                <a asp-controller="Profile" asp-action="Edit" class="btn btn-surface justify-content-between">
+                    <span><i class="bi bi-person-gear me-2"></i>Edit Name or Email</span>
+                    <i class="bi bi-chevron-right small t-muted"></i>
+                </a>
+                <a asp-controller="Profile" asp-action="ChangePassword" class="btn btn-surface justify-content-between">
+                    <span><i class="bi bi-key me-2"></i>Update Password</span>
+                    <i class="bi bi-chevron-right small t-muted"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

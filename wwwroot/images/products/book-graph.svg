@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="100%" stop-color="#0B0E14"/></linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366F1"/><stop offset="100%" stop-color="#8B5CF6"/></linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#bg)"/>
+  <circle cx="110" cy="280" r="115" fill="#8B5CF6" opacity="0.24"/>
+  <rect x="148" y="56" width="184" height="248" rx="16" fill="url(#cover)"/>
+  <circle cx="212" cy="144" r="12" fill="#FFFFFF"/>
+  <circle cx="280" cy="144" r="12" fill="#34D399"/>
+  <circle cx="246" cy="204" r="12" fill="#22D3EE"/>
+  <line x1="212" y1="144" x2="280" y2="144" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="3"/>
+  <line x1="212" y1="144" x2="246" y2="204" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="3"/>
+  <line x1="280" y1="144" x2="246" y2="204" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="3"/>
+  <text x="246" y="258" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">GRAPH ALGORITHMS</text>
+</svg>

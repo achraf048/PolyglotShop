@@ -1,0 +1,56 @@
+@model CategoryFormViewModel
+@{
+    var isEdit = !string.IsNullOrWhiteSpace(Model.Id);
+    ViewData["Title"] = isEdit ? "Edit Category" : "New Category";
+}
+
+<section class="t-page-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3 mb-3 border-0 pb-2">
+    <div>
+        <h1 class="t-page-title mb-1">@ViewData["Title"]</h1>
+        <p class="small t-muted mb-0">Updates apply immediately across storefront category filters.</p>
+    </div>
+    <a asp-controller="Admin" asp-action="Categories" class="btn btn-surface btn-sm align-self-start align-self-sm-auto">
+        <i class="bi bi-arrow-left"></i>Back to categories
+    </a>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="t-card p-4 p-md-5">
+            <form asp-controller="Admin" asp-action="@(isEdit ? "EditCategory" : "CreateCategory")" method="post">
+                @Html.AntiForgeryToken()
+                @if (isEdit)
+                {
+                    <input type="hidden" asp-for="Id" />
+                }
+
+                <div asp-validation-summary="ModelOnly" class="alert t-alert t-alert-danger mb-4"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="e.g., Monitors & Displays" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" rows="3" class="form-control" placeholder="Brief summary of products in this category..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+                    <button type="submit" class="btn btn-brand">
+                        @(isEdit ? "Save changes" : "Create category")
+                    </button>
+                    <a asp-controller="Admin" asp-action="Categories" class="btn btn-surface">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

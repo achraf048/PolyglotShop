@@ -1,0 +1,47 @@
+@model EditProfileViewModel
+@{
+    ViewData["Title"] = "Edit Profile";
+}
+
+<section class="t-page-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3">
+    <div>
+        <h1 class="t-page-title mb-1">Edit Profile</h1>
+        <p class="small t-muted mb-0">Update your display name and email address.</p>
+    </div>
+    <a asp-controller="Profile" asp-action="Index" class="btn btn-surface btn-sm align-self-start align-self-sm-auto">
+        <i class="bi bi-arrow-left"></i>Back to profile
+    </a>
+</section>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="t-card p-4 p-md-5">
+            <form asp-controller="Profile" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="alert t-alert t-alert-danger mb-4"></div>
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+                    <button type="submit" class="btn btn-brand">Save changes</button>
+                    <a asp-controller="Profile" asp-action="Index" class="btn btn-surface">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

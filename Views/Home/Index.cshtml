@@ -1,0 +1,348 @@
+@model CatalogViewModel
+@{
+    ViewData["Title"] = "Storefront";
+    var hasFilters = !string.IsNullOrWhiteSpace(Model.SearchQuery)
+        || !string.IsNullOrWhiteSpace(Model.SelectedCategoryId)
+        || Model.MinPrice.HasValue
+        || Model.MaxPrice.HasValue
+        || Model.InStockOnly
+        || !string.Equals(Model.SortBy, "name", StringComparison.OrdinalIgnoreCase);
+
+    var selectedCategoryName = Model.Categories
+        .FirstOrDefault(c => c.Id == Model.SelectedCategoryId)?.Name;
+    var startItem = Model.TotalCount == 0 ? 0 : ((Model.CurrentPage - 1) * Model.PageSize) + 1;
+    var endItem = Math.Min(Model.TotalCount, Model.CurrentPage * Model.PageSize);
+}
+
+<!-- Prominent Standalone Hero Section -->
+<section class="t-catalog-hero">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3 small t-muted">
+        <span>Curated Tech Store</span>
+        <span>&middot;</span>
+        <span>Free Standard Shipping</span>
+    </div>
+    <h1 class="t-hero-title mb-3">
+        Thoughtful hardware for builders, creators, and teams.
+    </h1>
+    <p class="t-hero-subtitle mb-0">
+        Explore 100+ carefully selected devices across 10 categories—from ultrabooks and studio audio to displays, peripherals, and smart home essentials.
+    </p>
+</section>
+
+<!-- Dedicated Separated Filter Bar Row Below Hero -->
+<section class="t-filter-panel" aria-label="Catalog filters">
+    <form method="get" asp-controller="Home" asp-action="Index">
+        <div class="row g-3 align-items-end">
+            <!-- Search Input -->
+            <div class="col-md-6 col-lg-4">
+                <label for="filterQuery" class="form-label">Search</label>
+                <div class="t-search-field">
+                    <i class="bi bi-search"></i>
+                    <input id="filterQuery"
+                           type="search"
+                           name="query"
+                           value="@Model.SearchQuery"
+                           class="form-control"
+                           placeholder="Name or description..." />
+                </div>
+            </div>
+
+            <!-- Category Select -->
+            <div class="col-md-6 col-lg-3">
+                <label for="filterCategory" class="form-label">Category</label>
+                <select id="filterCategory" name="categoryId" class="form-select">
+                    <option value="">All Categories (@Model.Categories.Count)</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id" selected="@(Model.SelectedCategoryId == category.Id)">
+                            @category.Name
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <!-- Price Range (Min / Max) -->
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label">Price Range ($)</label>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <input type="number"
+                               name="minPrice"
+                               value="@Model.MinPrice"
+                               min="0"
+                               step="1"
+                               class="form-control tabular-nums"
+                               placeholder="Min"
+                               aria-label="Minimum price" />
+                    </div>
+                    <div class="col-6">
+                        <input type="number"
+                               name="maxPrice"
+                               value="@Model.MaxPrice"
+                               min="0"
+                               step="1"
+                               class="form-control tabular-nums"
+                               placeholder="Max"
+                               aria-label="Maximum price" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sort Select -->
+            <div class="col-sm-6 col-lg-2">
+                <label for="filterSort" class="form-label">Sort by</label>
+                <select id="filterSort" name="sortBy" class="form-select">
+                    <option value="name" selected="@(Model.SortBy == "name")">Name (A–Z)</option>
+                    <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Price: Low to High</option>
+                    <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Price: High to Low</option>
+                    <option value="stock_desc" selected="@(Model.SortBy == "stock_desc")">Most in Stock</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Filter Footer Row: Availability, Result Count, Apply & Reset -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mt-4 pt-3 border-top"
+             style="border-color: var(--border-subtle) !important;">
+            <div class="d-flex flex-wrap align-items-center gap-4">
+                <div class="form-check mb-0">
+                    <input id="filterInStock"
+                           type="checkbox"
+                           name="inStockOnly"
+                           value="true"
+                           checked="@Model.InStockOnly"
+                           class="form-check-input" />
+                    <label for="filterInStock" class="form-check-label small fw-medium t-secondary">
+                        In stock only
+                    </label>
+                </div>
+
+                <span class="small t-muted tabular-nums">
+                    Showing <strong class="t-primary">@startItem&ndash;@endItem</strong> of <strong class="t-primary">@Model.TotalCount</strong>
+                    @(Model.TotalCount == 1 ? "product" : "products")
+                    @if (!string.IsNullOrWhiteSpace(selectedCategoryName))
+                    {
+                        <span>in <strong class="t-primary">@selectedCategoryName</strong></span>
+                    }
+                </span>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (hasFilters)
+                {
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-surface">
+                        Reset
+                    </a>
+                }
+                <button type="submit" class="btn btn-brand px-4">
+                    Apply filters
+                </button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Product Grid -->
+@if (Model.Products.Count == 0)
+{
+    <div class="t-card text-center py-5 px-4 my-4">
+        <span class="t-pill t-pill-muted mb-3">No matches</span>
+        <h2 class="h5 fw-bold mb-2">No products match your current filters</h2>
+        <p class="small t-muted mb-4">Try widening your price range, clearing the search term, or viewing all categories.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-brand">Reset all filters</a>
+    </div>
+}
+else
+{
+    <section class="t-product-grid" aria-label="Product catalog">
+        @foreach (var item in Model.Products)
+        {
+            var p = item.Product;
+            var hasImage = !string.IsNullOrWhiteSpace(p.ImageUrl);
+            var initials = string.Join(
+                "",
+                p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Take(2)
+                    .Select(w => char.ToUpperInvariant(w[0])));
+            if (string.IsNullOrEmpty(initials)) { initials = "PS"; }
+
+            var stockPill = p.Stock == 0 ? "t-pill-rose" : p.Stock <= 10 ? "t-pill-amber" : "t-pill-emerald";
+            var stockLabel = p.Stock == 0 ? "Out of Stock" : p.Stock <= 10 ? $"Low ({p.Stock})" : $"In Stock ({p.Stock})";
+
+            <article class="t-product-card">
+                <a asp-controller="Home" asp-action="Details" asp-route-id="@p.Id" class="t-media mb-3">
+                    @if (hasImage)
+                    {
+                        <img src="@p.ImageUrl" alt="@p.Name" class="t-media-img" data-fallback="product" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="t-media-fallback">
+                            <span class="t-media-fallback-icon">@initials</span>
+                            <span class="small">No image</span>
+                        </div>
+                    }
+                </a>
+
+                <div class="px-1 pb-1 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span class="t-pill t-pill-muted text-truncate" style="max-width: 58%;">@item.CategoryName</span>
+                        <span class="t-pill @stockPill"><span class="t-dot"></span>@stockLabel</span>
+                    </div>
+
+                    <h2 class="h6 fw-semibold mb-1 t-clamp-2">
+                        <a asp-controller="Home" asp-action="Details" asp-route-id="@p.Id" class="t-primary">
+                            @p.Name
+                        </a>
+                    </h2>
+
+                    <p class="small t-muted t-clamp-2 mb-3 flex-grow-1">
+                        @p.Description
+                    </p>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 pb-3 border-top"
+                         style="border-color: var(--border-subtle) !important;">
+                        <span class="fs-5 t-price">@p.Price.ToString("C")</span>
+                        <span class="small t-muted">Free shipping</span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a asp-controller="Home" asp-action="Details" asp-route-id="@p.Id" class="btn btn-surface btn-sm">
+                            Details
+                        </a>
+                        @if (p.Stock > 0)
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post" class="flex-grow-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <input type="hidden" name="quantity" value="1" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="btn btn-brand btn-sm w-100">
+                                    <i class="bi bi-bag-plus"></i>Add to Cart
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-surface btn-sm flex-grow-1" disabled>
+                                Unavailable
+                            </button>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </section>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Catalog pagination" class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-5 pt-4 border-top"
+             style="border-color: var(--border-subtle) !important;">
+            <div class="small tabular-nums t-muted">
+                Page <strong class="t-primary">@Model.CurrentPage</strong> of <strong class="t-primary">@Model.TotalPages</strong>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (Model.HasPreviousPage)
+                {
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-query="@Model.SearchQuery"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-sortBy="@Model.SortBy"
+                       asp-route-inStockOnly="@(Model.InStockOnly ? "true" : null)"
+                       asp-route-page="@(Model.CurrentPage - 1)"
+                       class="t-chip">
+                        <i class="bi bi-chevron-left"></i>Prev
+                    </a>
+                }
+                else
+                {
+                    <span class="t-chip" style="opacity: 0.4; pointer-events: none;">
+                        <i class="bi bi-chevron-left"></i>Prev
+                    </span>
+                }
+
+                @{
+                    var windowStart = Math.Max(1, Model.CurrentPage - 2);
+                    var windowEnd = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+                }
+
+                @if (windowStart > 1)
+                {
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-query="@Model.SearchQuery"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-sortBy="@Model.SortBy"
+                       asp-route-inStockOnly="@(Model.InStockOnly ? "true" : null)"
+                       asp-route-page="1"
+                       class="t-chip tabular-nums">1</a>
+                    if (windowStart > 2)
+                    {
+                        <span class="t-muted px-1">&hellip;</span>
+                    }
+                }
+
+                @for (var pg = windowStart; pg <= windowEnd; pg++)
+                {
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-query="@Model.SearchQuery"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-sortBy="@Model.SortBy"
+                       asp-route-inStockOnly="@(Model.InStockOnly ? "true" : null)"
+                       asp-route-page="@pg"
+                       class="t-chip tabular-nums @(pg == Model.CurrentPage ? "active" : "")">
+                        @pg
+                    </a>
+                }
+
+                @if (windowEnd < Model.TotalPages)
+                {
+                    if (windowEnd < Model.TotalPages - 1)
+                    {
+                        <span class="t-muted px-1">&hellip;</span>
+                    }
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-query="@Model.SearchQuery"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-sortBy="@Model.SortBy"
+                       asp-route-inStockOnly="@(Model.InStockOnly ? "true" : null)"
+                       asp-route-page="@Model.TotalPages"
+                       class="t-chip tabular-nums">@Model.TotalPages</a>
+                }
+
+                @if (Model.HasNextPage)
+                {
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-query="@Model.SearchQuery"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-minPrice="@Model.MinPrice"
+                       asp-route-maxPrice="@Model.MaxPrice"
+                       asp-route-sortBy="@Model.SortBy"
+                       asp-route-inStockOnly="@(Model.InStockOnly ? "true" : null)"
+                       asp-route-page="@(Model.CurrentPage + 1)"
+                       class="t-chip">
+                        Next<i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="t-chip" style="opacity: 0.4; pointer-events: none;">
+                        Next<i class="bi bi-chevron-right"></i>
+                    </span>
+                }
+            </div>
+        </nav>
+    }
+}

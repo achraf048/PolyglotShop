@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0C4A6E"/><stop offset="100%" stop-color="#0B0E14"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#10B981"/></linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#bg)"/>
+  <line x1="130" y1="120" x2="350" y2="240" stroke="#94A3B8" stroke-width="8" stroke-linecap="round"/>
+  <line x1="350" y1="120" x2="130" y2="240" stroke="#94A3B8" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="130" cy="120" r="32" fill="none" stroke="url(#g)" stroke-width="4"/>
+  <circle cx="350" cy="120" r="32" fill="none" stroke="url(#g)" stroke-width="4"/>
+  <circle cx="130" cy="240" r="32" fill="none" stroke="url(#g)" stroke-width="4"/>
+  <circle cx="350" cy="240" r="32" fill="none" stroke="url(#g)" stroke-width="4"/>
+  <rect x="200" y="150" width="80" height="60" rx="18" fill="#131824" stroke="url(#g)" stroke-width="2.5"/>
+  <circle cx="240" cy="180" r="12" fill="#06B6D4"/>
+</svg>

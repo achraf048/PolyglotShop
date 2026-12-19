@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="t-error-card">
+    <div class="t-card p-4 p-md-5">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <span class="t-pill t-pill-amber">
+                <span class="t-dot"></span>403 Access Denied
+            </span>
+            <span class="font-mono small t-muted">HTTP 403</span>
+        </div>
+
+        <div class="font-mono fw-bold mb-2 t-primary tabular-nums" style="font-size: 3.25rem; line-height: 1.05; letter-spacing: -0.04em;">
+            403
+        </div>
+
+        <h1 class="h4 fw-bold mb-2">Administrator access required</h1>
+        <p class="small t-muted mb-4" style="line-height: 1.65;">
+            You need <strong>Admin</strong> permissions to open store management tools.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-brand">Back to Catalog</a>
+            <a asp-controller="Account" asp-action="Login" class="btn btn-surface">Switch account</a>
+        </div>
+    </div>
+</div>

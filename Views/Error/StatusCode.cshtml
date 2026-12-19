@@ -1,0 +1,74 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = Model.BadgeText;
+}
+
+<div class="t-error-card">
+    <div class="t-card p-4 p-md-5">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <span class="t-pill @Model.BadgeCssClass">
+                <span class="t-dot"></span>@Model.BadgeText
+            </span>
+            <span class="font-mono small t-muted tabular-nums">HTTP @Model.StatusCode</span>
+        </div>
+
+        <div class="font-mono fw-bold mb-2 t-primary tabular-nums" style="font-size: 3.5rem; line-height: 1.02; letter-spacing: -0.04em;">
+            @Model.StatusCode
+        </div>
+
+        <h1 class="h4 fw-bold mb-2">@Model.Title</h1>
+        <p class="small t-muted mb-4" style="line-height: 1.65;">
+            @Model.Message
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.OriginalPath) || !string.IsNullOrWhiteSpace(Model.RequestId))
+        {
+            <div class="t-kpi mb-4">
+                <ul class="t-meta-list">
+                    @if (!string.IsNullOrWhiteSpace(Model.OriginalPath))
+                    {
+                        <li class="t-meta-row">
+                            <span class="t-muted text-nowrap">Requested Path</span>
+                            <code class="text-truncate" style="max-width: 300px;">@Model.OriginalPath</code>
+                        </li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.RequestId))
+                    {
+                        <li class="t-meta-row">
+                            <span class="t-muted text-nowrap">Trace ID</span>
+                            <code class="text-truncate" style="max-width: 300px;">@Model.RequestId</code>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-brand">
+                Back to Catalog
+            </a>
+
+            @if (Model.StatusCode == 403)
+            {
+                if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Orders" asp-action="Index" class="btn btn-surface">
+                        My Orders
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-surface">
+                        Log in
+                    </a>
+                }
+            }
+            else if (Model.StatusCode >= 500)
+            {
+                <button type="button" class="btn btn-surface" onclick="window.location.reload()">
+                    Reload page
+                </button>
+            }
+        </div>
+    </div>
+</div>

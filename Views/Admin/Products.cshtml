@@ -1,0 +1,102 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Products — Admin";
+    var categoryNames = ViewBag.CategoryNames as Dictionary<string, string> ?? new();
+}
+
+<section class="t-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3 border-0 pb-2">
+    <div>
+        <h1 class="t-page-title mb-1">Products &amp; Inventory</h1>
+        <p class="small t-muted mb-0">
+            <span class="tabular-nums">@Model.Count @(Model.Count == 1 ? "product" : "products")</span>
+            &middot; Manage pricing, stock levels, and storefront visibility
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateProduct" class="btn btn-brand btn-sm align-self-start align-self-md-auto">
+        <i class="bi bi-plus-lg"></i>New product
+    </a>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="t-table-wrap">
+    <div class="table-responsive">
+        <table class="t-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-center">Stock</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    var catName = categoryNames.GetValueOrDefault(p.CategoryId, "Unknown");
+                    var stockPill = p.Stock == 0 ? "t-pill-rose" : p.Stock <= 10 ? "t-pill-amber" : "t-pill-emerald";
+                    var initials = string.Join(
+                        "",
+                        p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                            .Take(2)
+                            .Select(w => char.ToUpperInvariant(w[0])));
+                    if (string.IsNullOrEmpty(initials)) { initials = "PS"; }
+
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="t-media t-media-mini">
+                                    @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
+                                    {
+                                        <img src="@p.ImageUrl" alt="@p.Name" class="t-media-img" loading="lazy" data-fallback="product" />
+                                    }
+                                    else
+                                    {
+                                        <div class="t-media-fallback">
+                                            <span class="t-media-fallback-icon" style="width: 24px; height: 24px; font-size: 0.65rem;">@initials</span>
+                                        </div>
+                                    }
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">@p.Name</div>
+                                    <div class="font-mono small t-muted" style="font-size: 0.72rem;">@p.Id</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="t-pill t-pill-muted">@catName</span></td>
+                        <td class="text-end t-price">@p.Price.ToString("C")</td>
+                        <td class="text-center">
+                            <span class="t-pill @stockPill tabular-nums">@p.Stock</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="t-pill @(p.IsActive ? "t-pill-emerald" : "t-pill-muted")">
+                                <span class="t-dot"></span>@(p.IsActive ? "Active" : "Hidden")
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@p.Id" class="btn btn-surface btn-sm me-1">
+                                Edit
+                            </a>
+                            <form asp-controller="Admin"
+                                  asp-action="DeleteProduct"
+                                  method="post"
+                                  class="d-inline"
+                                  data-confirm-title="Delete product"
+                                  data-confirm-message="Delete this product permanently? It will be removed from the storefront."
+                                  data-confirm-btn="Delete product"
+                                  data-confirm-variant="danger">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.Id" />
+                                <button type="submit" class="btn btn-danger-soft btn-sm" title="Delete product">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

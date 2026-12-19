@@ -1,0 +1,270 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var parityOk = Model.MongoStats.IsConnected && Model.GraphStats.IsConnected
+        && Model.MongoStats.UsersCount == Model.GraphStats.UserNodes
+        && Model.MongoStats.CategoriesCount == Model.GraphStats.CategoryNodes
+        && Model.MongoStats.ProductsCount == Model.GraphStats.ProductNodes;
+}
+
+<section class="t-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3 border-0 pb-2">
+    <div>
+        <h1 class="t-page-title mb-1">Storefront &amp; Operations</h1>
+        <p class="small t-muted mb-0">Manage catalog inventory, customer orders, and recommendation insights.</p>
+    </div>
+    <form asp-controller="Admin" asp-action="TriggerFullSync" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-surface btn-sm">
+            <i class="bi bi-arrow-repeat"></i>Refresh Recommendations
+        </button>
+    </form>
+</section>
+
+<partial name="_AdminNav" />
+
+<!-- Catalog & Inventory Overview Card -->
+<section class="t-card mb-5 overflow-hidden">
+    <div class="t-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">Catalog &amp; Inventory Overview</span>
+            @if (parityOk)
+            {
+                <span class="t-pill t-pill-emerald"><span class="t-dot"></span>Up to Date</span>
+            }
+            else if (Model.MongoStats.IsConnected && Model.GraphStats.IsConnected)
+            {
+                <span class="t-pill t-pill-amber"><span class="t-dot"></span>Refresh Recommended</span>
+            }
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="t-pill @(Model.MongoStats.IsConnected ? "t-pill-indigo" : "t-pill-rose")">
+                <span class="t-dot"></span>Catalog: @(Model.MongoStats.IsConnected ? "Online" : "Offline")
+            </span>
+            <span class="t-pill @(Model.GraphStats.IsConnected ? "t-pill-graph-soft" : "t-pill-rose")">
+                <span class="t-dot"></span>Recommendations: @(Model.GraphStats.IsConnected ? "Online" : "Offline")
+            </span>
+        </div>
+    </div>
+
+    <div class="p-4 p-md-4">
+        <div class="row g-4 g-xl-5">
+            <!-- Store Summary -->
+            <div class="col-lg-5">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small fw-semibold d-inline-flex align-items-center gap-2">
+                        <span class="t-dot" style="color: var(--accent);"></span>Order &amp; Stock Summary
+                    </span>
+                    <span class="small t-muted">Live store totals</span>
+                </div>
+
+                @if (!Model.MongoStats.IsConnected)
+                {
+                    <div class="alert t-alert t-alert-danger mb-0">Catalog service is currently unavailable.</div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        <div class="col-4">
+                            <div class="t-kpi t-kpi-mongo">
+                                <div class="t-kpi-num">@Model.MongoStats.UsersCount</div>
+                                <div class="small t-muted mt-1">Accounts</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="t-kpi t-kpi-mongo">
+                                <div class="t-kpi-num">@Model.MongoStats.CategoriesCount</div>
+                                <div class="small t-muted mt-1">Categories</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="t-kpi t-kpi-mongo">
+                                <div class="t-kpi-num">@Model.MongoStats.ProductsCount</div>
+                                <div class="small t-muted mt-1">Products</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="t-kpi">
+                                <div class="t-kpi-num">@Model.MongoStats.CartsCount</div>
+                                <div class="small t-muted mt-1">Active Carts</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="t-kpi">
+                                <div class="t-kpi-num">@Model.MongoStats.OrdersCount</div>
+                                <div class="small t-muted mt-1">Total Orders</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Recommendation Insights -->
+            <div class="col-lg-7">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small fw-semibold d-inline-flex align-items-center gap-2">
+                        <span class="t-dot" style="color: var(--neo4j-accent);"></span>Recommendation Insights
+                    </span>
+                    <span class="small tabular-nums t-muted">
+                        @Model.GraphStats.TotalNodes indexed items &middot; @Model.GraphStats.TotalRelationships signals
+                    </span>
+                </div>
+
+                @if (!Model.GraphStats.IsConnected)
+                {
+                    <div class="alert t-alert t-alert-danger mb-0">Recommendation engine is currently unavailable.</div>
+                }
+                else
+                {
+                    <div class="row g-3 mb-3">
+                        <div class="col-4">
+                            <div class="t-kpi t-kpi-neo4j">
+                                <div class="t-kpi-num">@Model.GraphStats.UserNodes</div>
+                                <div class="small t-muted mt-1">Shoppers</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="t-kpi t-kpi-neo4j">
+                                <div class="t-kpi-num">@Model.GraphStats.CategoryNodes</div>
+                                <div class="small t-muted mt-1">Collections</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="t-kpi t-kpi-neo4j">
+                                <div class="t-kpi-num">@Model.GraphStats.ProductNodes</div>
+                                <div class="small t-muted mt-1">Indexed Items</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6 col-sm-3">
+                            <div class="t-kpi">
+                                <div class="t-kpi-num fs-5">@Model.GraphStats.BelongsToRelationships</div>
+                                <div class="small t-muted mt-1">Categorized</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="t-kpi">
+                                <div class="t-kpi-num fs-5">@Model.GraphStats.PurchasedRelationships</div>
+                                <div class="small t-muted mt-1">Purchases</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="t-kpi t-kpi-neo4j">
+                                <div class="t-kpi-num fs-5">@Model.GraphStats.BoughtTogetherRelationships</div>
+                                <div class="small t-muted mt-1">Pairings</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="t-kpi">
+                                <div class="t-kpi-num fs-5">@Model.GraphStats.ViewedRelationships</div>
+                                <div class="small t-muted mt-1">Product Views</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="px-4 py-3 border-top d-flex flex-wrap justify-content-between gap-2 small t-muted"
+         style="border-color: var(--border-subtle) !important; background-color: var(--bg-surface-2);">
+        <span>Catalog updates and completed orders refresh product recommendations automatically.</span>
+    </div>
+</section>
+
+<!-- Operational Tables -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="t-table-wrap h-100">
+            <div class="t-card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Recent Orders</span>
+                <a asp-controller="Admin" asp-action="Orders" class="small fw-medium">View all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="t-table">
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Status</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentOrders.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center t-muted py-4 small">No orders yet.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var row in Model.RecentOrders)
+                            {
+                                var statusPill = row.Order.Status switch
+                                {
+                                    OrderStatuses.Paid => "t-pill-indigo",
+                                    OrderStatuses.Shipped => "t-pill-emerald",
+                                    OrderStatuses.Cancelled => "t-pill-rose",
+                                    _ => "t-pill-amber"
+                                };
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Orders" asp-action="Details" asp-route-id="@row.Order.Id" class="font-mono fw-semibold">
+                                            #@row.Order.Id[^6..].ToUpperInvariant()
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium small">@row.CustomerName</div>
+                                        <div class="small t-muted" style="font-size: 0.75rem;">@row.CustomerEmail</div>
+                                    </td>
+                                    <td><span class="t-pill @statusPill"><span class="t-dot"></span>@row.Order.Status</span></td>
+                                    <td class="text-end t-price">@row.Order.TotalAmount.ToString("C")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="t-table-wrap h-100">
+            <div class="t-card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Low Stock (&le; 15)</span>
+                <a asp-controller="Admin" asp-action="Products" class="small fw-medium">Manage inventory</a>
+            </div>
+            @if (Model.LowStockProducts.Count == 0)
+            {
+                <div class="p-4 text-center small t-muted">All products are well-stocked.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="t-table">
+                        <tbody>
+                            @foreach (var prod in Model.LowStockProducts)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@prod.Id" class="fw-medium t-primary d-block">
+                                            @prod.Name
+                                        </a>
+                                        <span class="small tabular-nums t-muted">@prod.Price.ToString("C")</span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="t-pill @(prod.Stock <= 5 ? "t-pill-rose" : "t-pill-amber") tabular-nums me-2">
+                                            @prod.Stock left
+                                        </span>
+                                        <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@prod.Id" class="small fw-medium">
+                                            Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

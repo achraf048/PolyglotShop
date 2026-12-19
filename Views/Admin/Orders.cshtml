@@ -1,0 +1,100 @@
+@model AdminOrdersViewModel
+@{
+    ViewData["Title"] = "Orders — Admin";
+}
+
+<section class="t-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3 border-0 pb-2">
+    <div>
+        <h1 class="t-page-title mb-1">Customer Orders</h1>
+        <p class="small t-muted mb-0">Review customer orders and update fulfillment status.</p>
+    </div>
+    <span class="small tabular-nums t-muted align-self-start align-self-md-end">
+        <strong class="t-primary">@Model.Orders.Count</strong> @(Model.Orders.Count == 1 ? "order" : "orders")
+    </span>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="t-table-wrap">
+    <div class="table-responsive">
+        <table class="t-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Date (UTC)</th>
+                    <th>Items</th>
+                    <th class="text-end">Total</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Orders.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 small t-muted">No customer orders found.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var row in Model.Orders)
+                    {
+                        var o = row.Order;
+                        var statusPill = o.Status switch
+                        {
+                            OrderStatuses.Paid => "t-pill-indigo",
+                            OrderStatuses.Shipped => "t-pill-emerald",
+                            OrderStatuses.Cancelled => "t-pill-rose",
+                            _ => "t-pill-amber"
+                        };
+
+                        <tr>
+                            <td>
+                                <a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" class="font-mono fw-semibold">
+                                    #@o.Id[^6..].ToUpperInvariant()
+                                </a>
+                            </td>
+                            <td>
+                                <div class="fw-medium small">@row.CustomerName</div>
+                                <div class="small t-muted" style="font-size: 0.75rem;">@row.CustomerEmail</div>
+                            </td>
+                            <td class="small tabular-nums t-muted text-nowrap">@o.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="small">
+                                @foreach (var item in o.Items)
+                                {
+                                    <div>
+                                        <span class="tabular-nums fw-semibold">@item.Quantity&times;</span> @item.ProductName
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end t-price text-nowrap">@o.TotalAmount.ToString("C")</td>
+                            <td>
+                                <form asp-controller="Admin"
+                                      asp-action="UpdateOrderStatus"
+                                      method="post"
+                                      class="d-flex flex-wrap gap-2 align-items-center"
+                                      data-confirm-watch="select[name='status']"
+                                      data-confirm-on-value="Cancelled"
+                                      data-confirm-title="Cancel customer order"
+                                      data-confirm-message="Are you sure you want to mark this order as Cancelled?"
+                                      data-confirm-btn="Cancel order"
+                                      data-confirm-variant="danger">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderId" value="@o.Id" />
+                                    <span class="t-pill @statusPill d-none d-xl-inline-flex"><span class="t-dot"></span>@o.Status</span>
+                                    <select name="status" class="form-select form-select-sm" style="width: 126px;" aria-label="Order status">
+                                        @foreach (var st in OrderStatuses.All)
+                                        {
+                                            <option value="@st" selected="@(o.Status == st)">@st</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-surface btn-sm">Update</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

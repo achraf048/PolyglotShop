@@ -1,0 +1,38 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# IDEs & editors
+.vs/
+.idea/
+.vscode/
+
+# Front-end dependencies
+node_modules/
+
+# Environment & local secret overrides
+.env
+.env.*
+appsettings.*.local.json
+secrets.json
+
+# Runtime logs
+logs/
+*.log
+
+# Local Docker / database volume data
+mongo_data/
+neo4j_data/
+volumes/
+data/db/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*~
