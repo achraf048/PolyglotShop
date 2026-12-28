@@ -1,3 +1,4 @@
+@using System.Text.Json
 @model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Admin Dashboard";
@@ -5,170 +6,400 @@
         && Model.MongoStats.UsersCount == Model.GraphStats.UserNodes
         && Model.MongoStats.CategoriesCount == Model.GraphStats.CategoryNodes
         && Model.MongoStats.ProductsCount == Model.GraphStats.ProductNodes;
+
+    var hasActiveFilters = Model.SelectedRange != "all"
+        || !Model.SelectedStatus.Equals("all", StringComparison.OrdinalIgnoreCase)
+        || !Model.SelectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase);
+
+    var fulfillmentRate = Model.FilteredOrdersCount > 0
+        ? (int)Math.Round((double)Model.FulfilledOrdersCount / Model.FilteredOrdersCount * 100)
+        : 0;
+
+    var rangeLabel = Model.SelectedRange switch
+    {
+        "7d" => "Last 7 days",
+        "30d" => "Last 30 days",
+        "90d" => "Last 90 days",
+        _ => "All time"
+    };
+
+    var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    var chartPayloadJson = JsonSerializer.Serialize(new
+    {
+        trend = Model.RevenueTrend,
+        categories = Model.CategoryMetrics,
+        statuses = Model.StatusBreakdown
+    }, jsonOptions);
 }
 
 <section class="t-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3 border-0 pb-2">
     <div>
         <h1 class="t-page-title mb-1">Storefront &amp; Operations</h1>
-        <p class="small t-muted mb-0">Manage catalog inventory, customer orders, and recommendation insights.</p>
+        <p class="small t-muted mb-0">Real-time sales analytics, inventory health, and recommendation activity.</p>
     </div>
-    <form asp-controller="Admin" asp-action="TriggerFullSync" method="post">
-        @Html.AntiForgeryToken()
-        <button type="submit" class="btn btn-surface btn-sm">
-            <i class="bi bi-arrow-repeat"></i>Refresh Recommendations
-        </button>
-    </form>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a asp-controller="Admin" asp-action="CreateProduct" class="btn btn-brand btn-sm">
+            <i class="bi bi-plus-lg"></i>New product
+        </a>
+        <form asp-controller="Admin" asp-action="TriggerFullSync" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-surface btn-sm">
+                <i class="bi bi-arrow-repeat"></i>Refresh Recommendations
+            </button>
+        </form>
+    </div>
 </section>
 
 <partial name="_AdminNav" />
 
-<!-- Catalog & Inventory Overview Card -->
-<section class="t-card mb-5 overflow-hidden">
-    <div class="t-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="fw-semibold">Catalog &amp; Inventory Overview</span>
-            @if (parityOk)
+<!-- Dashboard Filter Bar -->
+<section class="t-dash-filter-bar mb-4" aria-label="Dashboard filters">
+    <form asp-controller="Admin" asp-action="Index" method="get" id="dashboardFilterForm" class="row g-3 align-items-end">
+        <div class="col-12 col-xl-4">
+            <label class="form-label mb-1">Time Range</label>
+            <input type="hidden" name="range" id="dashRangeInput" value="@Model.SelectedRange" />
+            <div class="t-segmented" role="group" aria-label="Time range filter">
+                <button type="button" class="t-seg-btn @(Model.SelectedRange == "all" ? "active" : "")" data-range="all">All time</button>
+                <button type="button" class="t-seg-btn @(Model.SelectedRange == "90d" ? "active" : "")" data-range="90d">90d</button>
+                <button type="button" class="t-seg-btn @(Model.SelectedRange == "30d" ? "active" : "")" data-range="30d">30d</button>
+                <button type="button" class="t-seg-btn @(Model.SelectedRange == "7d" ? "active" : "")" data-range="7d">7d</button>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <label for="dashStatusSelect" class="form-label mb-1">Order Status</label>
+            <select id="dashStatusSelect" name="status" class="form-select">
+                <option value="all" selected="@(Model.SelectedStatus.Equals("all", StringComparison.OrdinalIgnoreCase))">All statuses</option>
+                <option value="@OrderStatuses.Paid" selected="@(Model.SelectedStatus.Equals(OrderStatuses.Paid, StringComparison.OrdinalIgnoreCase))">Paid</option>
+                <option value="@OrderStatuses.Shipped" selected="@(Model.SelectedStatus.Equals(OrderStatuses.Shipped, StringComparison.OrdinalIgnoreCase))">Shipped</option>
+                <option value="@OrderStatuses.Pending" selected="@(Model.SelectedStatus.Equals(OrderStatuses.Pending, StringComparison.OrdinalIgnoreCase))">Pending</option>
+                <option value="@OrderStatuses.Cancelled" selected="@(Model.SelectedStatus.Equals(OrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))">Cancelled</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <label for="dashCategorySelect" class="form-label mb-1">Category</label>
+            <select id="dashCategorySelect" name="categoryId" class="form-select">
+                <option value="all" selected="@(Model.SelectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase))">All categories</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.SelectedCategoryId == cat.Id)">@cat.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-12 col-xl-2 d-flex gap-2 justify-content-xl-end">
+            <button type="submit" class="btn btn-brand flex-grow-1 flex-xl-grow-0">
+                <i class="bi bi-funnel"></i>Apply
+            </button>
+            @if (hasActiveFilters)
             {
-                <span class="t-pill t-pill-emerald"><span class="t-dot"></span>Up to Date</span>
-            }
-            else if (Model.MongoStats.IsConnected && Model.GraphStats.IsConnected)
-            {
-                <span class="t-pill t-pill-amber"><span class="t-dot"></span>Refresh Recommended</span>
+                <a asp-controller="Admin" asp-action="Index" class="btn btn-surface" title="Reset filters">
+                    Reset
+                </a>
             }
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <span class="t-pill @(Model.MongoStats.IsConnected ? "t-pill-indigo" : "t-pill-rose")">
-                <span class="t-dot"></span>Catalog: @(Model.MongoStats.IsConnected ? "Online" : "Offline")
-            </span>
-            <span class="t-pill @(Model.GraphStats.IsConnected ? "t-pill-graph-soft" : "t-pill-rose")">
-                <span class="t-dot"></span>Recommendations: @(Model.GraphStats.IsConnected ? "Online" : "Offline")
-            </span>
-        </div>
+    </form>
+</section>
+
+<!-- Upgraded Executive KPI Cards -->
+<section class="row g-3 g-xl-4 mb-4" aria-label="Key performance indicators">
+    <!-- KPI 1: Gross Revenue -->
+    <div class="col-sm-6 col-xl-3">
+        <article class="t-kpi-card t-kpi-card-accent">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <div class="t-kpi-label">Gross Revenue</div>
+                    <div class="t-kpi-sublabel">@rangeLabel</div>
+                </div>
+                <span class="t-kpi-icon t-kpi-icon-blue" aria-hidden="true">
+                    <i class="bi bi-currency-dollar"></i>
+                </span>
+            </div>
+            <div class="t-kpi-value">@Model.TotalRevenue.ToString("C")</div>
+            <div class="t-kpi-footer">
+                <span class="t-muted">Avg order <strong class="t-primary tabular-nums">@Model.AverageOrderValue.ToString("C")</strong></span>
+                <span class="t-pill t-pill-indigo tabular-nums">@Model.TotalUnitsSold units</span>
+            </div>
+        </article>
     </div>
 
-    <div class="p-4 p-md-4">
-        <div class="row g-4 g-xl-5">
-            <!-- Store Summary -->
-            <div class="col-lg-5">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="small fw-semibold d-inline-flex align-items-center gap-2">
-                        <span class="t-dot" style="color: var(--accent);"></span>Order &amp; Stock Summary
-                    </span>
-                    <span class="small t-muted">Live store totals</span>
+    <!-- KPI 2: Orders & Fulfillment -->
+    <div class="col-sm-6 col-xl-3">
+        <article class="t-kpi-card t-kpi-card-emerald">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <div class="t-kpi-label">Orders</div>
+                    <div class="t-kpi-sublabel">@Model.FulfilledOrdersCount paid / shipped</div>
                 </div>
-
-                @if (!Model.MongoStats.IsConnected)
+                <span class="t-kpi-icon t-kpi-icon-emerald" aria-hidden="true">
+                    <i class="bi bi-bag-check"></i>
+                </span>
+            </div>
+            <div class="t-kpi-value">@Model.FilteredOrdersCount</div>
+            <div class="t-kpi-progress" aria-label="Fulfillment rate @fulfillmentRate%">
+                <div class="t-kpi-progress-bar" style="width: @fulfillmentRate%;"></div>
+            </div>
+            <div class="t-kpi-footer mt-2">
+                <span class="t-muted tabular-nums">@fulfillmentRate% fulfilled</span>
+                @if (Model.PendingOrdersCount > 0)
                 {
-                    <div class="alert t-alert t-alert-danger mb-0">Catalog service is currently unavailable.</div>
+                    <span class="t-pill t-pill-amber tabular-nums">@Model.PendingOrdersCount pending</span>
                 }
                 else
                 {
-                    <div class="row g-3">
-                        <div class="col-4">
-                            <div class="t-kpi t-kpi-mongo">
-                                <div class="t-kpi-num">@Model.MongoStats.UsersCount</div>
-                                <div class="small t-muted mt-1">Accounts</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="t-kpi t-kpi-mongo">
-                                <div class="t-kpi-num">@Model.MongoStats.CategoriesCount</div>
-                                <div class="small t-muted mt-1">Categories</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="t-kpi t-kpi-mongo">
-                                <div class="t-kpi-num">@Model.MongoStats.ProductsCount</div>
-                                <div class="small t-muted mt-1">Products</div>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="t-kpi">
-                                <div class="t-kpi-num">@Model.MongoStats.CartsCount</div>
-                                <div class="small t-muted mt-1">Active Carts</div>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="t-kpi">
-                                <div class="t-kpi-num">@Model.MongoStats.OrdersCount</div>
-                                <div class="small t-muted mt-1">Total Orders</div>
-                            </div>
-                        </div>
+                    <span class="t-pill t-pill-emerald">All clear</span>
+                }
+            </div>
+        </article>
+    </div>
+
+    <!-- KPI 3: Catalog & Inventory -->
+    <div class="col-sm-6 col-xl-3">
+        <article class="t-kpi-card t-kpi-card-amber">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <div class="t-kpi-label">Catalog &amp; Stock</div>
+                    <div class="t-kpi-sublabel">@Model.ActiveProductsCount active listings</div>
+                </div>
+                <span class="t-kpi-icon t-kpi-icon-amber" aria-hidden="true">
+                    <i class="bi bi-box-seam"></i>
+                </span>
+            </div>
+            <div class="t-kpi-value">@Model.FilteredProductsCount</div>
+            <div class="t-kpi-footer">
+                <span class="t-muted"><strong class="t-primary tabular-nums">@Model.TotalStockUnits.ToString("N0")</strong> in stock</span>
+                @if (Model.OutOfStockCount > 0)
+                {
+                    <span class="t-pill t-pill-rose tabular-nums">@Model.OutOfStockCount out</span>
+                }
+                else if (Model.LowStockCount > 0)
+                {
+                    <span class="t-pill t-pill-amber tabular-nums">@Model.LowStockCount low</span>
+                }
+                else
+                {
+                    <span class="t-pill t-pill-emerald">Healthy</span>
+                }
+            </div>
+        </article>
+    </div>
+
+    <!-- KPI 4: Customers & Engagement -->
+    <div class="col-sm-6 col-xl-3">
+        <article class="t-kpi-card t-kpi-card-teal">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <div class="t-kpi-label">Customers</div>
+                    <div class="t-kpi-sublabel">@Model.MongoStats.CartsCount active @(Model.MongoStats.CartsCount == 1 ? "cart" : "carts")</div>
+                </div>
+                <span class="t-kpi-icon t-kpi-icon-teal" aria-hidden="true">
+                    <i class="bi bi-people"></i>
+                </span>
+            </div>
+            <div class="t-kpi-value">@Model.MongoStats.UsersCount</div>
+            <div class="t-kpi-footer">
+                <span class="t-muted"><strong class="t-primary tabular-nums">@Model.GraphStats.TotalRelationships</strong> signals</span>
+                <span class="t-pill @(parityOk ? "t-pill-emerald" : "t-pill-amber")">
+                    <span class="t-dot"></span>@(parityOk ? "Synced" : "Sync needed")
+                </span>
+            </div>
+        </article>
+    </div>
+</section>
+
+<!-- Analytics Charts Row 1: Revenue Trend + Order Status Breakdown -->
+<section class="row g-4 mb-4" aria-label="Sales and order analytics">
+    <div class="col-lg-8">
+        <div class="t-card t-chart-card h-100">
+            <div class="t-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Revenue &amp; Order Activity</h2>
+                    <span class="small t-muted">Daily performance for @rangeLabel.ToLowerInvariant()</span>
+                </div>
+                <div class="t-segmented t-segmented-sm" role="group" aria-label="Trend series toggle">
+                    <button type="button" class="t-seg-btn active" data-trend-mode="both">Combined</button>
+                    <button type="button" class="t-seg-btn" data-trend-mode="revenue">Revenue</button>
+                    <button type="button" class="t-seg-btn" data-trend-mode="orders">Orders</button>
+                </div>
+            </div>
+            <div class="p-3 p-md-4">
+                @if (Model.RevenueTrend.Count == 0)
+                {
+                    <div class="t-chart-empty">
+                        <i class="bi bi-graph-up t-muted fs-4"></i>
+                        <div class="fw-semibold small mt-2">No order activity in this filter window</div>
+                        <p class="small t-muted mb-0">Try expanding the time range or clearing status/category filters.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="t-chart-stage t-chart-stage-lg">
+                        <canvas id="revenueTrendChart"></canvas>
                     </div>
                 }
             </div>
+        </div>
+    </div>
 
-            <!-- Recommendation Insights -->
-            <div class="col-lg-7">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="small fw-semibold d-inline-flex align-items-center gap-2">
-                        <span class="t-dot" style="color: var(--neo4j-accent);"></span>Recommendation Insights
+    <div class="col-lg-4">
+        <div class="t-card t-chart-card h-100 d-flex flex-column">
+            <div class="t-card-header d-flex justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Order Status Mix</h2>
+                    <span class="small t-muted">Distribution across stages</span>
+                </div>
+                <span class="t-pill t-pill-muted tabular-nums">@Model.StatusBreakdown.Sum(s => s.Count) total</span>
+            </div>
+            <div class="p-3 p-md-4 flex-grow-1 d-flex flex-column justify-content-between">
+                @if (Model.StatusBreakdown.All(s => s.Count == 0))
+                {
+                    <div class="t-chart-empty">
+                        <i class="bi bi-pie-chart t-muted fs-4"></i>
+                        <div class="fw-semibold small mt-2">No orders to display</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="t-doughnut-wrap mx-auto mb-3">
+                        <canvas id="orderStatusChart"></canvas>
+                        <div class="t-doughnut-center">
+                            <span class="t-doughnut-total tabular-nums">@Model.StatusBreakdown.Sum(s => s.Count)</span>
+                            <span class="t-doughnut-caption">Orders</span>
+                        </div>
+                    </div>
+                    <ul class="t-status-legend list-unstyled mb-0">
+                        @foreach (var item in Model.StatusBreakdown)
+                        {
+                            var dotClass = item.Status switch
+                            {
+                                OrderStatuses.Paid => "t-legend-blue",
+                                OrderStatuses.Shipped => "t-legend-emerald",
+                                OrderStatuses.Cancelled => "t-legend-rose",
+                                _ => "t-legend-amber"
+                            };
+                            <li class="t-status-legend-row">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <span class="t-legend-dot @dotClass"></span>
+                                    <span class="small fw-medium">@item.Status</span>
+                                </span>
+                                <span class="small tabular-nums">
+                                    <strong class="t-primary">@item.Count</strong>
+                                    <span class="t-muted ms-1">(@item.Revenue.ToString("C0"))</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Analytics Charts Row 2: Category Performance + Platform & Recommendation Insights -->
+<section class="row g-4 mb-4" aria-label="Category performance and recommendation insights">
+    <div class="col-lg-7">
+        <div class="t-card t-chart-card h-100">
+            <div class="t-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Category Breakdown</h2>
+                    <span class="small t-muted">Compare sales performance and stock distribution</span>
+                </div>
+                <div class="t-segmented t-segmented-sm" role="group" aria-label="Category metric toggle">
+                    <button type="button" class="t-seg-btn active" data-cat-metric="revenue">Revenue</button>
+                    <button type="button" class="t-seg-btn" data-cat-metric="units">Units Sold</button>
+                    <button type="button" class="t-seg-btn" data-cat-metric="stock">Stock</button>
+                </div>
+            </div>
+            <div class="p-3 p-md-4">
+                @if (Model.CategoryMetrics.Count == 0)
+                {
+                    <div class="t-chart-empty">
+                        <i class="bi bi-bar-chart t-muted fs-4"></i>
+                        <div class="fw-semibold small mt-2">No categories available</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="t-chart-stage t-chart-stage-md">
+                        <canvas id="categoryPerformanceChart"></canvas>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="t-card h-100 d-flex flex-column overflow-hidden">
+            <div class="t-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Recommendation Engine &amp; Health</h2>
+                    <span class="small t-muted">Live catalog &amp; pairing coverage</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    <span class="t-pill @(Model.MongoStats.IsConnected ? "t-pill-indigo" : "t-pill-rose")">
+                        <span class="t-dot"></span>Catalog
                     </span>
-                    <span class="small tabular-nums t-muted">
-                        @Model.GraphStats.TotalNodes indexed items &middot; @Model.GraphStats.TotalRelationships signals
+                    <span class="t-pill @(Model.GraphStats.IsConnected ? "t-pill-graph-soft" : "t-pill-rose")">
+                        <span class="t-dot"></span>Recommendations
                     </span>
                 </div>
+            </div>
 
+            <div class="p-3 p-md-4 flex-grow-1">
                 @if (!Model.GraphStats.IsConnected)
                 {
                     <div class="alert t-alert t-alert-danger mb-0">Recommendation engine is currently unavailable.</div>
                 }
                 else
                 {
-                    <div class="row g-3 mb-3">
-                        <div class="col-4">
-                            <div class="t-kpi t-kpi-neo4j">
-                                <div class="t-kpi-num">@Model.GraphStats.UserNodes</div>
-                                <div class="small t-muted mt-1">Shoppers</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="t-kpi t-kpi-neo4j">
-                                <div class="t-kpi-num">@Model.GraphStats.CategoryNodes</div>
-                                <div class="small t-muted mt-1">Collections</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="t-kpi t-kpi-neo4j">
-                                <div class="t-kpi-num">@Model.GraphStats.ProductNodes</div>
-                                <div class="small t-muted mt-1">Indexed Items</div>
-                            </div>
-                        </div>
-                    </div>
                     <div class="row g-3">
-                        <div class="col-6 col-sm-3">
-                            <div class="t-kpi">
-                                <div class="t-kpi-num fs-5">@Model.GraphStats.BelongsToRelationships</div>
-                                <div class="small t-muted mt-1">Categorized</div>
+                        <div class="col-6">
+                            <div class="t-mini-metric">
+                                <span class="t-mini-metric-label">Indexed Products</span>
+                                <span class="t-mini-metric-val">@Model.GraphStats.ProductNodes</span>
                             </div>
                         </div>
-                        <div class="col-6 col-sm-3">
-                            <div class="t-kpi">
-                                <div class="t-kpi-num fs-5">@Model.GraphStats.PurchasedRelationships</div>
-                                <div class="small t-muted mt-1">Purchases</div>
+                        <div class="col-6">
+                            <div class="t-mini-metric">
+                                <span class="t-mini-metric-label">Collections</span>
+                                <span class="t-mini-metric-val">@Model.GraphStats.CategoryNodes</span>
                             </div>
                         </div>
-                        <div class="col-6 col-sm-3">
-                            <div class="t-kpi t-kpi-neo4j">
-                                <div class="t-kpi-num fs-5">@Model.GraphStats.BoughtTogetherRelationships</div>
-                                <div class="small t-muted mt-1">Pairings</div>
+                        <div class="col-6">
+                            <div class="t-mini-metric t-mini-metric-emerald">
+                                <span class="t-mini-metric-label">Co-Purchase Pairings</span>
+                                <span class="t-mini-metric-val">@Model.GraphStats.BoughtTogetherRelationships</span>
                             </div>
                         </div>
-                        <div class="col-6 col-sm-3">
-                            <div class="t-kpi">
-                                <div class="t-kpi-num fs-5">@Model.GraphStats.ViewedRelationships</div>
-                                <div class="small t-muted mt-1">Product Views</div>
+                        <div class="col-6">
+                            <div class="t-mini-metric">
+                                <span class="t-mini-metric-label">Purchase Signals</span>
+                                <span class="t-mini-metric-val">@Model.GraphStats.PurchasedRelationships</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="t-mini-metric">
+                                <span class="t-mini-metric-label">Product Views</span>
+                                <span class="t-mini-metric-val">@Model.GraphStats.ViewedRelationships</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="t-mini-metric">
+                                <span class="t-mini-metric-label">Active Shoppers</span>
+                                <span class="t-mini-metric-val">@Model.GraphStats.UserNodes</span>
                             </div>
                         </div>
                     </div>
                 }
             </div>
-        </div>
-    </div>
 
-    <div class="px-4 py-3 border-top d-flex flex-wrap justify-content-between gap-2 small t-muted"
-         style="border-color: var(--border-subtle) !important; background-color: var(--bg-surface-2);">
-        <span>Catalog updates and completed orders refresh product recommendations automatically.</span>
+            <div class="px-4 py-3 border-top d-flex justify-content-between align-items-center small t-muted"
+                 style="border-color: var(--border-subtle) !important; background-color: var(--bg-surface-2);">
+                <span>Auto-updates on checkout &amp; product edits</span>
+                <span class="tabular-nums fw-medium">@Model.GraphStats.TotalNodes nodes</span>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -186,6 +417,7 @@
                         <tr>
                             <th>Order</th>
                             <th>Customer</th>
+                            <th>Date</th>
                             <th>Status</th>
                             <th class="text-end">Total</th>
                         </tr>
@@ -193,7 +425,7 @@
                     <tbody>
                         @if (Model.RecentOrders.Count == 0)
                         {
-                            <tr><td colspan="4" class="text-center t-muted py-4 small">No orders yet.</td></tr>
+                            <tr><td colspan="5" class="text-center t-muted py-4 small">No orders match the current filters.</td></tr>
                         }
                         else
                         {
@@ -216,6 +448,9 @@
                                         <div class="fw-medium small">@row.CustomerName</div>
                                         <div class="small t-muted" style="font-size: 0.75rem;">@row.CustomerEmail</div>
                                     </td>
+                                    <td class="small t-muted tabular-nums text-nowrap">
+                                        @row.Order.OrderDate.ToLocalTime().ToString("MMM dd, yyyy")
+                                    </td>
                                     <td><span class="t-pill @statusPill"><span class="t-dot"></span>@row.Order.Status</span></td>
                                     <td class="text-end t-price">@row.Order.TotalAmount.ToString("C")</td>
                                 </tr>
@@ -230,12 +465,12 @@
     <div class="col-lg-5">
         <div class="t-table-wrap h-100">
             <div class="t-card-header d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">Low Stock (&le; 15)</span>
+                <span class="fw-semibold">Low Stock Watchlist (&le; 15)</span>
                 <a asp-controller="Admin" asp-action="Products" class="small fw-medium">Manage inventory</a>
             </div>
             @if (Model.LowStockProducts.Count == 0)
             {
-                <div class="p-4 text-center small t-muted">All products are well-stocked.</div>
+                <div class="p-4 text-center small t-muted">All products in this view are well-stocked.</div>
             }
             else
             {
@@ -249,15 +484,12 @@
                                         <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@prod.Id" class="fw-medium t-primary d-block">
                                             @prod.Name
                                         </a>
-                                        <span class="small tabular-nums t-muted">@prod.Price.ToString("C")</span>
+                                        <span class="small t-muted tabular-nums">@prod.Price.ToString("C")</span>
                                     </td>
-                                    <td class="text-end text-nowrap">
-                                        <span class="t-pill @(prod.Stock <= 5 ? "t-pill-rose" : "t-pill-amber") tabular-nums me-2">
-                                            @prod.Stock left
+                                    <td class="text-end">
+                                        <span class="t-pill @(prod.Stock == 0 ? "t-pill-rose" : "t-pill-amber") tabular-nums">
+                                            <span class="t-dot"></span>@(prod.Stock == 0 ? "Out of stock" : $"{prod.Stock} left")
                                         </span>
-                                        <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@prod.Id" class="small fw-medium">
-                                            Edit
-                                        </a>
                                     </td>
                                 </tr>
                             }
@@ -268,3 +500,346 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const data = @Html.Raw(chartPayloadJson);
+
+            // Wire segmented time range buttons to submit the filter form cleanly
+            const filterForm = document.getElementById('dashboardFilterForm');
+            const rangeInput = document.getElementById('dashRangeInput');
+            document.querySelectorAll('[data-range]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (!rangeInput || !filterForm) return;
+                    rangeInput.value = btn.getAttribute('data-range') || 'all';
+                    filterForm.submit();
+                });
+            });
+
+            if (typeof Chart === 'undefined') return;
+
+            const cssVar = (name, fallback) => {
+                const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                return v || fallback;
+            };
+
+            const getPalette = () => {
+                const isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+                return {
+                    isDark,
+                    textPrimary: cssVar('--text-primary', isDark ? '#F1F5F9' : '#111827'),
+                    textMuted: cssVar('--text-muted', isDark ? '#8B95A5' : '#6B7280'),
+                    grid: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)',
+                    surface: cssVar('--bg-surface', isDark ? '#151921' : '#FFFFFF'),
+                    border: cssVar('--border-strong', isDark ? '#343C4C' : '#CBD2DC'),
+                    blue: cssVar('--accent', '#3B82F6'),
+                    blueSoft: isDark ? 'rgba(59, 130, 246, 0.18)' : 'rgba(37, 99, 235, 0.14)',
+                    emerald: cssVar('--neo4j-accent', '#10B981'),
+                    emeraldSoft: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(5, 150, 105, 0.16)',
+                    amber: '#F59E0B',
+                    rose: '#EF4444'
+                };
+            };
+
+            const formatCurrency = (val) => new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                maximumFractionDigits: val >= 100 ? 0 : 2
+            }).format(val);
+
+            let trendChart = null;
+            let statusChart = null;
+            let categoryChart = null;
+            let currentTrendMode = 'both';
+            let currentCatMetric = 'revenue';
+
+            const renderTrendChart = () => {
+                const canvas = document.getElementById('revenueTrendChart');
+                if (!canvas || !data.trend || data.trend.length === 0) return;
+
+                const p = getPalette();
+                if (trendChart) trendChart.destroy();
+
+                const datasets = [];
+                if (currentTrendMode === 'both' || currentTrendMode === 'revenue') {
+                    datasets.push({
+                        type: 'line',
+                        label: 'Revenue',
+                        data: data.trend.map(d => d.revenue),
+                        borderColor: p.blue,
+                        backgroundColor: p.blueSoft,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3.5,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: p.surface,
+                        pointBorderColor: p.blue,
+                        pointBorderWidth: 2,
+                        yAxisID: 'yRevenue'
+                    });
+                }
+                if (currentTrendMode === 'both' || currentTrendMode === 'orders') {
+                    datasets.push({
+                        type: 'bar',
+                        label: 'Orders',
+                        data: data.trend.map(d => d.orders),
+                        backgroundColor: p.emeraldSoft,
+                        borderColor: p.emerald,
+                        borderWidth: 1.5,
+                        borderRadius: 6,
+                        maxBarThickness: 28,
+                        yAxisID: 'yOrders'
+                    });
+                }
+
+                trendChart = new Chart(canvas, {
+                    data: {
+                        labels: data.trend.map(d => d.label),
+                        datasets
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: {
+                                display: currentTrendMode === 'both',
+                                position: 'top',
+                                align: 'end',
+                                labels: {
+                                    color: p.textMuted,
+                                    usePointStyle: true,
+                                    boxWidth: 8,
+                                    padding: 14,
+                                    font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '500' }
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: p.surface,
+                                titleColor: p.textPrimary,
+                                bodyColor: p.textPrimary,
+                                borderColor: p.border,
+                                borderWidth: 1,
+                                padding: 12,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: (ctx) => ctx.dataset.label === 'Revenue'
+                                        ? ` Revenue: ${formatCurrency(ctx.parsed.y)}`
+                                        : ` Orders: ${ctx.parsed.y}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: p.textMuted, font: { size: 11 } }
+                            },
+                            yRevenue: {
+                                display: currentTrendMode !== 'orders',
+                                position: 'left',
+                                beginAtZero: true,
+                                grid: { color: p.grid },
+                                border: { display: false },
+                                ticks: {
+                                    color: p.textMuted,
+                                    font: { size: 11 },
+                                    callback: (v) => formatCurrency(v)
+                                }
+                            },
+                            yOrders: {
+                                display: currentTrendMode !== 'revenue',
+                                position: currentTrendMode === 'both' ? 'right' : 'left',
+                                beginAtZero: true,
+                                grid: { drawOnChartArea: currentTrendMode === 'orders', color: p.grid },
+                                border: { display: false },
+                                ticks: {
+                                    color: p.textMuted,
+                                    precision: 0,
+                                    font: { size: 11 }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const renderStatusChart = () => {
+                const canvas = document.getElementById('orderStatusChart');
+                if (!canvas || !data.statuses || data.statuses.every(s => s.count === 0)) return;
+
+                const p = getPalette();
+                if (statusChart) statusChart.destroy();
+
+                const statusColors = {
+                    Paid: p.blue,
+                    Shipped: p.emerald,
+                    Pending: p.amber,
+                    Cancelled: p.rose
+                };
+
+                statusChart = new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.statuses.map(s => s.status),
+                        datasets: [{
+                            data: data.statuses.map(s => s.count),
+                            backgroundColor: data.statuses.map(s => statusColors[s.status] || p.blue),
+                            borderColor: p.surface,
+                            borderWidth: 3,
+                            hoverOffset: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: p.surface,
+                                titleColor: p.textPrimary,
+                                bodyColor: p.textPrimary,
+                                borderColor: p.border,
+                                borderWidth: 1,
+                                padding: 10,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const item = data.statuses[ctx.dataIndex];
+                                        return ` ${item.status}: ${item.count} (${formatCurrency(item.revenue)})`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const renderCategoryChart = () => {
+                const canvas = document.getElementById('categoryPerformanceChart');
+                if (!canvas || !data.categories || data.categories.length === 0) return;
+
+                const p = getPalette();
+                if (categoryChart) categoryChart.destroy();
+
+                const sorted = [...data.categories].sort((a, b) => {
+                    if (currentCatMetric === 'units') return b.unitsSold - a.unitsSold;
+                    if (currentCatMetric === 'stock') return b.stockUnits - a.stockUnits;
+                    return b.revenue - a.revenue;
+                }).slice(0, 8);
+
+                const values = sorted.map(c =>
+                    currentCatMetric === 'units' ? c.unitsSold :
+                    currentCatMetric === 'stock' ? c.stockUnits : c.revenue
+                );
+
+                const barColor = currentCatMetric === 'stock'
+                    ? p.emerald
+                    : currentCatMetric === 'units'
+                        ? p.amber
+                        : p.blue;
+
+                const metricLabel = currentCatMetric === 'units'
+                    ? 'Units Sold'
+                    : currentCatMetric === 'stock'
+                        ? 'Stock Units'
+                        : 'Revenue';
+
+                categoryChart = new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: sorted.map(c => c.categoryName),
+                        datasets: [{
+                            label: metricLabel,
+                            data: values,
+                            backgroundColor: barColor,
+                            borderRadius: 6,
+                            barThickness: 18
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: p.surface,
+                                titleColor: p.textPrimary,
+                                bodyColor: p.textPrimary,
+                                borderColor: p.border,
+                                borderWidth: 1,
+                                padding: 10,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: (ctx) => currentCatMetric === 'revenue'
+                                        ? ` Revenue: ${formatCurrency(ctx.parsed.x)}`
+                                        : ` ${metricLabel}: ${ctx.parsed.x.toLocaleString()}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { color: p.grid },
+                                border: { display: false },
+                                ticks: {
+                                    color: p.textMuted,
+                                    font: { size: 11 },
+                                    callback: (v) => currentCatMetric === 'revenue' ? formatCurrency(v) : v
+                                }
+                            },
+                            y: {
+                                grid: { display: false },
+                                border: { display: false },
+                                ticks: {
+                                    color: p.textPrimary,
+                                    font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '500' }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const renderAll = () => {
+                renderTrendChart();
+                renderStatusChart();
+                renderCategoryChart();
+            };
+
+            // Wire trend toggle buttons
+            document.querySelectorAll('[data-trend-mode]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-trend-mode]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentTrendMode = btn.getAttribute('data-trend-mode') || 'both';
+                    renderTrendChart();
+                });
+            });
+
+            // Wire category metric toggle buttons
+            document.querySelectorAll('[data-cat-metric]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-cat-metric]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentCatMetric = btn.getAttribute('data-cat-metric') || 'revenue';
+                    renderCategoryChart();
+                });
+            });
+
+            renderAll();
+
+            // Re-theme all charts immediately when Dark/Light mode is toggled
+            const observer = new MutationObserver((mutations) => {
+                if (mutations.some(m => m.attributeName === 'data-theme')) {
+                    renderAll();
+                }
+            });
+            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        })();
+    </script>
+}

@@ -38,22 +38,189 @@ public class AdminController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(
+        string? range,
+        string? status,
+        string? categoryId,
+        CancellationToken ct)
     {
+        var selectedRange = string.IsNullOrWhiteSpace(range) ? "all" : range.Trim().ToLowerInvariant();
+        if (selectedRange is not ("all" or "7d" or "30d" or "90d"))
+        {
+            selectedRange = "all";
+        }
+
+        var selectedStatus = string.IsNullOrWhiteSpace(status) ? "all" : status.Trim();
+        var selectedCategoryId = string.IsNullOrWhiteSpace(categoryId) ? "all" : categoryId.Trim();
+
         var mongoStats = await _mongoContext.GetStatsAsync(ct);
         var graphStats = await _graphSyncService.GetGraphStatsAsync(ct);
+        var allCategories = await _categoryRepository.GetAllAsync(ct);
+        var allProducts = await _productRepository.GetAllAsync(activeOnly: false, ct);
         var allOrders = await _orderRepository.GetAllAsync(ct);
-        var recentOrders = allOrders.Take(6).ToList();
+
+        var categoryById = allCategories.ToDictionary(c => c.Id, c => c.Name);
+        var productById = allProducts.ToDictionary(p => p.Id);
+
+        // Apply date range filter to orders
+        var nowUtc = DateTime.UtcNow;
+        IEnumerable<Order> ordersQuery = allOrders;
+        if (selectedRange == "7d")
+        {
+            ordersQuery = ordersQuery.Where(o => o.OrderDate >= nowUtc.AddDays(-7));
+        }
+        else if (selectedRange == "30d")
+        {
+            ordersQuery = ordersQuery.Where(o => o.OrderDate >= nowUtc.AddDays(-30));
+        }
+        else if (selectedRange == "90d")
+        {
+            ordersQuery = ordersQuery.Where(o => o.OrderDate >= nowUtc.AddDays(-90));
+        }
+
+        // Apply category filter to orders (orders containing at least one item in that category)
+        if (!selectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            ordersQuery = ordersQuery.Where(o => o.Items.Any(i =>
+                productById.TryGetValue(i.ProductId, out var prod) &&
+                prod.CategoryId == selectedCategoryId));
+        }
+
+        var rangeAndCategoryOrders = ordersQuery.ToList();
+
+        // Status breakdown reflects active range & category before status narrowing
+        var statusOrder = new[] { OrderStatuses.Paid, OrderStatuses.Shipped, OrderStatuses.Pending, OrderStatuses.Cancelled };
+        var statusBreakdown = statusOrder
+            .Select(st => new DashboardStatusMetric
+            {
+                Status = st,
+                Count = rangeAndCategoryOrders.Count(o => o.Status.Equals(st, StringComparison.OrdinalIgnoreCase)),
+                Revenue = rangeAndCategoryOrders
+                    .Where(o => o.Status.Equals(st, StringComparison.OrdinalIgnoreCase))
+                    .Sum(o => o.TotalAmount)
+            })
+            .ToList();
+
+        // Apply status filter
+        var filteredOrders = selectedStatus.Equals("all", StringComparison.OrdinalIgnoreCase)
+            ? rangeAndCategoryOrders
+            : rangeAndCategoryOrders
+                .Where(o => o.Status.Equals(selectedStatus, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        // Filter products by category if selected
+        var filteredProducts = selectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase)
+            ? allProducts
+            : allProducts.Where(p => p.CategoryId == selectedCategoryId).ToList();
+
+        // Compute KPIs (excluding cancelled orders from revenue unless user explicitly filtered to Cancelled)
+        var revenueOrders = selectedStatus.Equals(OrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase)
+            ? filteredOrders
+            : filteredOrders.Where(o => !o.Status.Equals(OrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        decimal GetOrderScopedAmount(Order order)
+        {
+            if (selectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase))
+            {
+                return order.TotalAmount;
+            }
+
+            return order.Items
+                .Where(i => productById.TryGetValue(i.ProductId, out var prod) && prod.CategoryId == selectedCategoryId)
+                .Sum(i => i.UnitPrice * i.Quantity);
+        }
+
+        var totalRevenue = revenueOrders.Sum(GetOrderScopedAmount);
+        var avgOrderValue = revenueOrders.Count > 0 ? totalRevenue / revenueOrders.Count : 0m;
+        var totalUnitsSold = revenueOrders
+            .SelectMany(o => o.Items)
+            .Where(i => selectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase) ||
+                        (productById.TryGetValue(i.ProductId, out var prod) && prod.CategoryId == selectedCategoryId))
+            .Sum(i => i.Quantity);
+
+        // Revenue & orders trend grouped by date
+        var revenueTrend = filteredOrders
+            .GroupBy(o => o.OrderDate.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new DashboardTrendPoint
+            {
+                Label = g.Key.ToString("MMM dd"),
+                Orders = g.Count(),
+                Revenue = g
+                    .Where(o => selectedStatus.Equals(OrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase) ||
+                                !o.Status.Equals(OrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
+                    .Sum(GetOrderScopedAmount)
+            })
+            .ToList();
+
+        // Category performance & stock metrics
+        var revenueByCat = new Dictionary<string, decimal>();
+        var unitsByCat = new Dictionary<string, int>();
+        foreach (var order in revenueOrders)
+        {
+            foreach (var item in order.Items)
+            {
+                if (productById.TryGetValue(item.ProductId, out var prod))
+                {
+                    revenueByCat[prod.CategoryId] = revenueByCat.GetValueOrDefault(prod.CategoryId) + (item.UnitPrice * item.Quantity);
+                    unitsByCat[prod.CategoryId] = unitsByCat.GetValueOrDefault(prod.CategoryId) + item.Quantity;
+                }
+            }
+        }
+
+        var categoryMetrics = allCategories
+            .Where(c => selectedCategoryId.Equals("all", StringComparison.OrdinalIgnoreCase) || c.Id == selectedCategoryId)
+            .Select(c =>
+            {
+                var catProducts = allProducts.Where(p => p.CategoryId == c.Id).ToList();
+                return new DashboardCategoryMetric
+                {
+                    CategoryName = c.Name,
+                    Revenue = revenueByCat.GetValueOrDefault(c.Id),
+                    UnitsSold = unitsByCat.GetValueOrDefault(c.Id),
+                    StockUnits = catProducts.Sum(p => p.Stock),
+                    ProductCount = catProducts.Count
+                };
+            })
+            .OrderByDescending(m => m.Revenue)
+            .ThenByDescending(m => m.StockUnits)
+            .ToList();
+
+        var recentOrders = filteredOrders.OrderByDescending(o => o.OrderDate).Take(6).ToList();
         var users = (await _userRepository.GetByIdsAsync(recentOrders.Select(o => o.UserId), ct))
             .ToDictionary(u => u.Id);
 
-        var allProducts = await _productRepository.GetAllAsync(activeOnly: false, ct);
-        var lowStock = allProducts.Where(p => p.Stock <= 15).OrderBy(p => p.Stock).Take(6).ToList();
+        var lowStock = filteredProducts
+            .Where(p => p.Stock <= 15)
+            .OrderBy(p => p.Stock)
+            .Take(6)
+            .ToList();
 
         var vm = new AdminDashboardViewModel
         {
             MongoStats = mongoStats,
             GraphStats = graphStats,
+            Categories = allCategories,
+            SelectedRange = selectedRange,
+            SelectedStatus = selectedStatus,
+            SelectedCategoryId = selectedCategoryId,
+            TotalRevenue = totalRevenue,
+            AverageOrderValue = avgOrderValue,
+            FilteredOrdersCount = filteredOrders.Count,
+            FulfilledOrdersCount = filteredOrders.Count(o =>
+                o.Status.Equals(OrderStatuses.Paid, StringComparison.OrdinalIgnoreCase) ||
+                o.Status.Equals(OrderStatuses.Shipped, StringComparison.OrdinalIgnoreCase)),
+            PendingOrdersCount = filteredOrders.Count(o => o.Status.Equals(OrderStatuses.Pending, StringComparison.OrdinalIgnoreCase)),
+            CancelledOrdersCount = filteredOrders.Count(o => o.Status.Equals(OrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase)),
+            FilteredProductsCount = filteredProducts.Count,
+            ActiveProductsCount = filteredProducts.Count(p => p.IsActive),
+            TotalStockUnits = filteredProducts.Sum(p => p.Stock),
+            LowStockCount = filteredProducts.Count(p => p.Stock > 0 && p.Stock <= 15),
+            OutOfStockCount = filteredProducts.Count(p => p.Stock == 0),
+            TotalUnitsSold = totalUnitsSold,
+            RevenueTrend = revenueTrend,
+            CategoryMetrics = categoryMetrics,
+            StatusBreakdown = statusBreakdown,
             LowStockProducts = lowStock,
             RecentOrders = recentOrders.Select(o =>
             {

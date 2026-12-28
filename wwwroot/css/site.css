@@ -1216,6 +1216,313 @@ textarea.form-control {
     color: var(--text-primary);
 }
 
+/* ==========================================================================
+   Back-Office Analytics Dashboard (Filters, KPI Cards & Charts)
+   ========================================================================== */
+.t-dash-filter-bar {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-card);
+    padding: 1.15rem 1.35rem;
+}
+
+.t-segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.22rem;
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control);
+    width: 100%;
+}
+
+.t-segmented-sm {
+    width: auto;
+    padding: 0.18rem;
+    border-radius: 10px;
+}
+
+.t-seg-btn {
+    flex: 1 1 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.42rem 0.65rem;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.t-segmented-sm .t-seg-btn {
+    flex: 0 0 auto;
+    font-size: 0.74rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 7px;
+}
+
+.t-seg-btn:hover {
+    color: var(--text-primary);
+}
+
+.t-seg-btn.active {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+/* Executive KPI Cards */
+.t-kpi-card {
+    position: relative;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 1.35rem 1.4rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.t-kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background-color: var(--border-strong);
+    opacity: 0.9;
+}
+
+.t-kpi-card-accent::before { background-color: var(--accent); }
+.t-kpi-card-emerald::before { background-color: var(--neo4j-accent); }
+.t-kpi-card-amber::before { background-color: #F59E0B; }
+.t-kpi-card-teal::before { background-color: #06B6D4; }
+
+.t-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--border-strong);
+}
+
+.t-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.t-kpi-sublabel {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+}
+
+.t-kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+}
+
+.t-kpi-icon-blue {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+}
+
+.t-kpi-icon-emerald {
+    background-color: var(--status-emerald-bg);
+    border-color: var(--status-emerald-border);
+    color: var(--status-emerald-text);
+}
+
+.t-kpi-icon-amber {
+    background-color: var(--status-amber-bg);
+    border-color: var(--status-amber-border);
+    color: var(--status-amber-text);
+}
+
+.t-kpi-icon-teal {
+    background-color: var(--neo4j-soft);
+    border-color: var(--neo4j-border);
+    color: var(--neo4j-text);
+}
+
+.t-kpi-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.55rem, 2vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin-bottom: 0.85rem;
+}
+
+.t-kpi-progress {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-surface-2);
+    overflow: hidden;
+}
+
+.t-kpi-progress-bar {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background-color: var(--neo4j-accent);
+    transition: width 320ms ease;
+}
+
+.t-kpi-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+}
+
+/* Charts & Legends */
+.t-chart-card {
+    overflow: hidden;
+}
+
+.t-chart-stage {
+    position: relative;
+    width: 100%;
+}
+
+.t-chart-stage-lg {
+    height: 300px;
+}
+
+.t-chart-stage-md {
+    height: 290px;
+}
+
+.t-chart-empty {
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.5rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-media);
+    background-color: var(--bg-surface-2);
+}
+
+.t-doughnut-wrap {
+    position: relative;
+    width: 184px;
+    height: 184px;
+}
+
+.t-doughnut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.t-doughnut-total {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text-primary);
+}
+
+.t-doughnut-caption {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+}
+
+.t-status-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.t-status-legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0.65rem;
+    border-radius: 10px;
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+}
+
+.t-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.t-legend-blue { background-color: var(--accent); }
+.t-legend-emerald { background-color: var(--neo4j-accent); }
+.t-legend-amber { background-color: #F59E0B; }
+.t-legend-rose { background-color: #EF4444; }
+
+/* Compact Health Metric Tiles */
+.t-mini-metric {
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-media);
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+}
+
+.t-mini-metric-emerald {
+    border-color: var(--neo4j-border);
+    background-color: var(--neo4j-soft);
+}
+
+.t-mini-metric-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.t-mini-metric-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
 .t-admin-tabs {
     display: flex;
     flex-wrap: wrap;
