@@ -1,13 +1,14 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PolyglotShop.Models.Mongo;
 using PolyglotShop.Repositories.Interfaces;
 using PolyglotShop.Services.Interfaces;
 using PolyglotShop.ViewModels;
 
 namespace PolyglotShop.Controllers;
 
-[Authorize]
+[Authorize(Roles = UserRoles.Customer)]
 public class CartController : Controller
 {
     private readonly ICartService _cartService;

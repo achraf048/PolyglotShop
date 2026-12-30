@@ -66,13 +66,15 @@
                                 <a class="nav-link t-nav-link @(currentController == "Admin" ? "active" : "")"
                                    asp-controller="Admin" asp-action="Index">Admin</a>
                             }
-
-                            <a class="t-nav-cart @(currentController == "Cart" ? "active" : "")"
-                               asp-controller="Cart" asp-action="Index">
-                                <i class="bi bi-bag"></i>
-                                <span>Cart</span>
-                                @await Component.InvokeAsync("CartBadge")
-                            </a>
+                            else
+                            {
+                                <a class="t-nav-cart @(currentController == "Cart" ? "active" : "")"
+                                   asp-controller="Cart" asp-action="Index">
+                                    <i class="bi bi-bag"></i>
+                                    <span>Cart</span>
+                                    @await Component.InvokeAsync("CartBadge")
+                                </a>
+                            }
 
                             <button id="themeToggle"
                                     type="button"
@@ -108,11 +110,14 @@
                                         <i class="bi bi-person"></i>
                                         <span>Profile</span>
                                     </a>
-                                    <a class="dropdown-item d-flex align-items-center gap-2 @(currentController == "Orders" ? "active" : "")"
-                                       asp-controller="Orders" asp-action="Index">
-                                        <i class="bi bi-receipt"></i>
-                                        <span>Orders</span>
-                                    </a>
+                                    @if (!User.IsInRole(UserRoles.Admin))
+                                    {
+                                        <a class="dropdown-item d-flex align-items-center gap-2 @(currentController == "Orders" ? "active" : "")"
+                                           asp-controller="Orders" asp-action="Index">
+                                            <i class="bi bi-receipt"></i>
+                                            <span>Orders</span>
+                                        </a>
+                                    }
                                     <hr class="dropdown-divider" />
                                     <form asp-controller="Account"
                                           asp-action="Logout"
@@ -204,11 +209,14 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li><a class="t-footer-link" asp-controller="Profile" asp-action="Index">My Profile</a></li>
-                            <li><a class="t-footer-link" asp-controller="Cart" asp-action="Index">Shopping Cart</a></li>
-                            <li><a class="t-footer-link" asp-controller="Orders" asp-action="Index">Order History</a></li>
                             @if (User.IsInRole(UserRoles.Admin))
                             {
                                 <li><a class="t-footer-link" asp-controller="Admin" asp-action="Index">Admin Dashboard</a></li>
+                            }
+                            else
+                            {
+                                <li><a class="t-footer-link" asp-controller="Cart" asp-action="Index">Shopping Cart</a></li>
+                                <li><a class="t-footer-link" asp-controller="Orders" asp-action="Index">Order History</a></li>
                             }
                         }
                         else

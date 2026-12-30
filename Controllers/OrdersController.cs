@@ -30,6 +30,11 @@ public class OrdersController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
+        if (User.IsInRole(UserRoles.Admin))
+        {
+            return RedirectToAction("Orders", "Admin");
+        }
+
         var orders = await _orderRepository.GetByUserIdAsync(CurrentUserId, ct);
         return View(new OrderHistoryViewModel { Orders = orders });
     }

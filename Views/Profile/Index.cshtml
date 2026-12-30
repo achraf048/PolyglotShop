@@ -91,31 +91,52 @@
     <!-- Right Column: Quick Links & Activity Summary -->
     <div class="col-lg-5">
         <div class="t-card p-4 mb-4">
-            <h2 class="h6 fw-bold mb-3">Account Summary</h2>
-            <div class="row g-3 mb-4">
-                <div class="col-6">
-                    <div class="t-kpi">
-                        <div class="t-kpi-num">@Model.OrderCount</div>
-                        <div class="small t-muted mt-1">@(Model.OrderCount == 1 ? "Order Placed" : "Orders Placed")</div>
+            <h2 class="h6 fw-bold mb-3">@(Model.Role == UserRoles.Admin ? "Administration" : "Account Summary")</h2>
+            @if (Model.Role != UserRoles.Admin)
+            {
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <div class="t-kpi">
+                            <div class="t-kpi-num">@Model.OrderCount</div>
+                            <div class="small t-muted mt-1">@(Model.OrderCount == 1 ? "Order Placed" : "Orders Placed")</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="t-kpi">
+                            <div class="t-kpi-num">@Model.CartItemCount</div>
+                            <div class="small t-muted mt-1">@(Model.CartItemCount == 1 ? "Item in Cart" : "Items in Cart")</div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-6">
-                    <div class="t-kpi">
-                        <div class="t-kpi-num">@Model.CartItemCount</div>
-                        <div class="small t-muted mt-1">@(Model.CartItemCount == 1 ? "Item in Cart" : "Items in Cart")</div>
-                    </div>
-                </div>
-            </div>
+            }
 
             <div class="d-flex flex-column gap-2">
-                <a asp-controller="Orders" asp-action="Index" class="btn btn-surface justify-content-between">
-                    <span><i class="bi bi-receipt me-2"></i>View Order History</span>
-                    <i class="bi bi-chevron-right small t-muted"></i>
-                </a>
-                <a asp-controller="Cart" asp-action="Index" class="btn btn-surface justify-content-between">
-                    <span><i class="bi bi-bag me-2"></i>Open Shopping Cart</span>
-                    <i class="bi bi-chevron-right small t-muted"></i>
-                </a>
+                @if (Model.Role == UserRoles.Admin)
+                {
+                    <a asp-controller="Admin" asp-action="Index" class="btn btn-surface justify-content-between">
+                        <span><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</span>
+                        <i class="bi bi-chevron-right small t-muted"></i>
+                    </a>
+                    <a asp-controller="Admin" asp-action="Products" class="btn btn-surface justify-content-between">
+                        <span><i class="bi bi-box-seam me-2"></i>Manage Products</span>
+                        <i class="bi bi-chevron-right small t-muted"></i>
+                    </a>
+                    <a asp-controller="Admin" asp-action="Orders" class="btn btn-surface justify-content-between">
+                        <span><i class="bi bi-receipt me-2"></i>Manage Customer Orders</span>
+                        <i class="bi bi-chevron-right small t-muted"></i>
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Orders" asp-action="Index" class="btn btn-surface justify-content-between">
+                        <span><i class="bi bi-receipt me-2"></i>View Order History</span>
+                        <i class="bi bi-chevron-right small t-muted"></i>
+                    </a>
+                    <a asp-controller="Cart" asp-action="Index" class="btn btn-surface justify-content-between">
+                        <span><i class="bi bi-bag me-2"></i>Open Shopping Cart</span>
+                        <i class="bi bi-chevron-right small t-muted"></i>
+                    </a>
+                }
                 <a asp-controller="Profile" asp-action="Edit" class="btn btn-surface justify-content-between">
                     <span><i class="bi bi-person-gear me-2"></i>Edit Name or Email</span>
                     <i class="bi bi-chevron-right small t-muted"></i>

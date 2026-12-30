@@ -82,7 +82,16 @@
                 @p.Description
             </p>
 
-            @if (p.Stock > 0)
+            @if (User.IsInRole(UserRoles.Admin))
+            {
+                <div class="t-purchase-box mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <span class="small t-muted">Signed in as Administrator</span>
+                    <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@p.Id" class="btn btn-brand">
+                        <i class="bi bi-pencil"></i>Edit Product
+                    </a>
+                </div>
+            }
+            else if (p.Stock > 0)
             {
                 <div class="t-purchase-box mb-4">
                     <form asp-controller="Cart" asp-action="Add" method="post">
@@ -206,7 +215,7 @@
                             <a asp-controller="Home" asp-action="Details" asp-route-id="@rp.Id" class="btn btn-surface btn-sm flex-grow-1">
                                 View
                             </a>
-                            @if (rp.Stock > 0)
+                            @if (!User.IsInRole(UserRoles.Admin) && rp.Stock > 0)
                             {
                                 <form asp-controller="Cart" asp-action="Add" method="post" class="flex-grow-1">
                                     @Html.AntiForgeryToken()

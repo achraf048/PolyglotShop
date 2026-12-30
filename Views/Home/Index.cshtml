@@ -206,26 +206,38 @@ else
                     </div>
 
                     <div class="d-flex gap-2">
-                        <a asp-controller="Home" asp-action="Details" asp-route-id="@p.Id" class="btn btn-surface btn-sm">
-                            Details
-                        </a>
-                        @if (p.Stock > 0)
+                        @if (User.IsInRole(UserRoles.Admin))
                         {
-                            <form asp-controller="Cart" asp-action="Add" method="post" class="flex-grow-1">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="productId" value="@p.Id" />
-                                <input type="hidden" name="quantity" value="1" />
-                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
-                                <button type="submit" class="btn btn-brand btn-sm w-100">
-                                    <i class="bi bi-bag-plus"></i>Add to Cart
-                                </button>
-                            </form>
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@p.Id" class="btn btn-surface btn-sm flex-grow-1">
+                                Details
+                            </a>
+                            <a asp-controller="Admin" asp-action="EditProduct" asp-route-id="@p.Id" class="btn btn-brand btn-sm flex-grow-1">
+                                <i class="bi bi-pencil"></i>Edit
+                            </a>
                         }
                         else
                         {
-                            <button type="button" class="btn btn-surface btn-sm flex-grow-1" disabled>
-                                Unavailable
-                            </button>
+                            <a asp-controller="Home" asp-action="Details" asp-route-id="@p.Id" class="btn btn-surface btn-sm">
+                                Details
+                            </a>
+                            @if (p.Stock > 0)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post" class="flex-grow-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@p.Id" />
+                                    <input type="hidden" name="quantity" value="1" />
+                                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                    <button type="submit" class="btn btn-brand btn-sm w-100">
+                                        <i class="bi bi-bag-plus"></i>Add to Cart
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-surface btn-sm flex-grow-1" disabled>
+                                    Unavailable
+                                </button>
+                            }
                         }
                     </div>
                 </div>
